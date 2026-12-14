@@ -6,6 +6,11 @@ const envSchema = z.object({
     .enum(["development", "production", "test"])
     .default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  API_VERSION: z
+    .string()
+    .trim()
+    .regex(/^v\d+$/, "API_VERSION must be in the format v1, v2, etc.")
+    .default("v1"),
   DATABASE_URL: z
     .string()
     .min(1, "DATABASE_URL is required")
@@ -31,3 +36,4 @@ function loadEnv(): Env {
 }
 
 export const env: Env = loadEnv();
+export const API_PREFIX = `/api/${env.API_VERSION}` as const;
