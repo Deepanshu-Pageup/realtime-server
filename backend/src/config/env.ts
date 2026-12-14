@@ -18,6 +18,9 @@ const envSchema = z.object({
       (value) => value.startsWith("mysql://"),
       "DATABASE_URL must be a valid mysql:// connection string",
     ),
+  DB_POOL_LIMIT: z.coerce.number().int().min(1).max(100).default(10),
+  DB_ACQUIRE_TIMEOUT_MS: z.coerce.number().int().min(1000).default(10000),
+  DB_IDLE_TIMEOUT_S: z.coerce.number().int().min(0).default(300),
   CORS_ORIGIN: z.string().min(1).default("*"),
 });
 
