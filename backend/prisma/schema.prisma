@@ -11,3 +11,15 @@ generator client {
 datasource db {
   provider = "mysql"
 }
+
+model App {
+  id        String   @id @default(uuid()) @db.Char(36)
+  name      String   @db.VarChar(100)
+  appKey    String   @unique @db.VarChar(64)
+  appSecret String   @db.VarChar(128)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("apps")
+}
