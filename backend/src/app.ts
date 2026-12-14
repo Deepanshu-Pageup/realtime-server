@@ -1,7 +1,9 @@
 import cors from "cors";
 import express, { type Express } from "express";
+import swaggerUi from "swagger-ui-express";
 import { API_PREFIX, env } from "./config/env.js";
 import { AppError } from "./core/appError.js";
+import { openApiSpec } from "./docs/openapi.js";
 import { errorMiddleware } from "./http/error.middleware.js";
 import { apiRouter } from "./http/index.route.js";
 
@@ -24,6 +26,12 @@ export function createApp(): Express {
       timestamp: new Date().toISOString(),
     });
   });
+
+  app.get("/openapi.json", (_req, res) => {
+    res.status(200).json(openApiSpec);
+  });
+
+  app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
   app.use(API_PREFIX, apiRouter);
 

@@ -1,9 +1,13 @@
 import type { RequestHandler } from "express";
-import { paginationQuerySchema } from "../../core/pagination.js";
-import { appIdParamSchema, createAppSchema } from "./apps.schema.js";
+import {
+  appIdParamSchema,
+  createAppSchema,
+  listAppsSchema,
+} from "./apps.schema.js";
 import {
   createAppRecord,
   deleteAppRecord,
+  getAppById,
   listApps,
   toggleAppStatus,
 } from "./apps.service.js";
@@ -19,13 +23,23 @@ export const createAppHandler: RequestHandler = async (req, res) => {
 };
 
 export const listAppsHandler: RequestHandler = async (req, res) => {
-  const query = paginationQuerySchema.parse(req.query);
-  const result = await listApps(query);
+  const input = listAppsSchema.parse(req.body ?? {});
+  const result = await listApps(input);
 
   res.status(200).json({
     ok: true,
     data: result.items,
     meta: result.meta,
+  });
+};
+
+export const getAppByIdHandler: RequestHandler = async (req, res) => {
+  const { id } = appIdParamSchema.parse(req.params);
+  const app = await getAppById(id);
+
+  res.status(200).json({
+    ok: true,
+    data: app,
   });
 };
 

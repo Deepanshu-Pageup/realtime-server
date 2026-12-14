@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paginationQuerySchema } from "../../core/pagination.js";
 
 export const createAppSchema = z.object({
   name: z
@@ -12,4 +13,10 @@ export const appIdParamSchema = z.object({
   id: z.string().uuid("Invalid app id"),
 });
 
+export const listAppsSchema = paginationQuerySchema.extend({
+  search: z.string().trim().min(1).optional(),
+  isActive: z.boolean().optional(),
+});
+
 export type CreateAppInput = z.infer<typeof createAppSchema>;
+export type ListAppsInput = z.infer<typeof listAppsSchema>;

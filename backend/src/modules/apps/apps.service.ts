@@ -1,14 +1,13 @@
 import crypto from "node:crypto";
-import type { App } from "../../../generated/prisma/client.js";
+import type { App, Prisma } from "../../../generated/prisma/client.js";
 import { prisma } from "../../config/prisma.js";
 import { AppError } from "../../core/appError.js";
 import {
   buildPaginationMeta,
   getPaginationOffset,
   type PaginatedResult,
-  type PaginationQuery,
 } from "../../core/pagination.js";
-import type { CreateAppInput } from "./apps.schema.js";
+import type { CreateAppInput, ListAppsInput } from "./apps.schema.js";
 
 function generateAppKey(): string {
   return `pk_${crypto.randomBytes(12).toString("hex")}`;
@@ -17,6 +16,19 @@ function generateAppKey(): string {
 function generateAppSecret(): string {
   return `sk_${crypto.randomBytes(24).toString("hex")}`;
 }
+
+export type AppPublicInfo = Pick<
+  App,
+  "id" | "name" | "isActive" | "createdAt" | "updatedAt"
+>;
+
+const appPublicSelect = {
+  id: true,
+  name: true,
+  isActive: true,
+  createdAt: true,
+  updatedAt: true,
+} satisfies Prisma.AppSelect;
 
 export async function createAppRecord(input: CreateAppInput): Promise<App> {
   return prisma.app.create({
@@ -29,18 +41,33 @@ export async function createAppRecord(input: CreateAppInput): Promise<App> {
 }
 
 export async function listApps(
-  query: PaginationQuery,
-): Promise<PaginatedResult<App>> {
-  const { page, limit } = query;
+  input: ListAppsInput,
+): Promise<PaginatedResult<AppPublicInfo>> {
+  const { page, limit, search, isActive } = input;
   const skip = getPaginationOffset(page, limit);
+
+  const where: Prisma.AppWhereInput = {};
+
+  if (search !== undefined) {
+    where.OR = [
+      { name: { contains: search } },
+      { id: { contains: search } },
+    ];
+  }
+
+  if (isActive !== undefined) {
+    where.isActive = isActive;
+  }
 
   const [items, total] = await prisma.$transaction([
     prisma.app.findMany({
+      where,
+      select: appPublicSelect,
       orderBy: { createdAt: "desc" },
       skip,
       take: limit,
     }),
-    prisma.app.count(),
+    prisma.app.count({ where }),
   ]);
 
   return {
@@ -49,8 +76,24 @@ export async function listApps(
   };
 }
 
-export async function toggleAppStatus(id: string): Promise<App> {
-  const existing = await prisma.app.findUnique({ where: { id } });
+export async function getAppById(id: string): Promise<AppPublicInfo> {
+  const app = await prisma.app.findUnique({
+    where: { id },
+    select: appPublicSelect,
+  });
+
+  if (!app) {
+    throw AppError.notFound("Project not found");
+  }
+
+  return app;
+}
+
+export async function toggleAppStatus(id: string): Promise<AppPublicInfo> {
+  const existing = await prisma.app.findUnique({
+    where: { id },
+    select: { id: true, isActive: true },
+  });
 
   if (!existing) {
     throw AppError.notFound("Project not found");
@@ -59,6 +102,7 @@ export async function toggleAppStatus(id: string): Promise<App> {
   return prisma.app.update({
     where: { id },
     data: { isActive: !existing.isActive },
+    select: appPublicSelect,
   });
 }
 
