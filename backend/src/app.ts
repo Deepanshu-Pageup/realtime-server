@@ -3,6 +3,7 @@ import express, { type Express } from "express";
 import { API_PREFIX, env } from "./config/env.js";
 import { AppError } from "./core/appError.js";
 import { errorMiddleware } from "./http/error.middleware.js";
+import { apiRouter } from "./http/index.route.js";
 
 export function createApp(): Express {
   const app = express();
@@ -24,7 +25,7 @@ export function createApp(): Express {
     });
   });
 
-  // Versioned API routes (e.g. `${API_PREFIX}/apps`, `${API_PREFIX}/apps/:appId/events`) will be mounted here.
+  app.use(API_PREFIX, apiRouter);
 
   app.use((_req, _res, next) => {
     next(AppError.notFound("Route not found"));

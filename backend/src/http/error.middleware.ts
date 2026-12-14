@@ -36,6 +36,17 @@ export const errorMiddleware: ErrorRequestHandler = (err, _req, res, next) => {
     return;
   }
 
+  if (err instanceof SyntaxError && "body" in err) {
+    res.status(400).json({
+      ok: false,
+      error: {
+        code: "INVALID_JSON",
+        message: "Malformed JSON request body",
+      },
+    });
+    return;
+  }
+
   console.error("Unhandled error:", err);
 
   const message =
