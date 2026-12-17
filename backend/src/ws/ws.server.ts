@@ -8,6 +8,7 @@ import {
   channelManager,
   type ManagedWebSocket,
 } from "../core/channelManager.js";
+import { verifyChannelAuthentication } from "../core/auth.server.js";
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
 
@@ -132,7 +133,26 @@ export function attachWebSocketServer(
 
         switch (frame.type) {
           case "subscribe": {
-            // TODO(Phase 3): enforce HMAC-SHA256 verification for `private-*` channels.
+            if (frame.channel.startsWith("private-")) {
+              const isAuthorized =
+                ws.socketId !== undefined &&
+                verifyChannelAuthentication(
+                  app.appSecret,
+                  ws.socketId,
+                  frame.channel,
+                  frame.auth,
+                );
+
+              if (!isAuthorized) {
+                sendFrame(ws, {
+                  type: "subscription_error",
+                  channel: frame.channel,
+                  error: "Unauthorized",
+                });
+                break;
+              }
+            }
+
             channelManager.subscribe(app.appKey, frame.channel, ws);
             sendFrame(ws, {
               type: "subscription_succeeded",
