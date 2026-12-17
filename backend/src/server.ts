@@ -2,8 +2,10 @@ import http from "node:http";
 import { connectDB, disconnectDb } from "./config/db.js";
 import { API_PREFIX, env } from "./config/env.js";
 import { app } from "./app.js";
+import { attachWebSocketServer } from "./ws/ws.server.js";
 
 const server = http.createServer(app);
+const wsServer = attachWebSocketServer(server);
 
 let isShuttingDown = false;
 
@@ -22,6 +24,8 @@ async function shutdown(signal: string): Promise<void> {
   forceExitTimer.unref();
 
   try {
+    await wsServer.close();
+
     await new Promise<void>((resolve, reject) => {
       server.close((err) => {
         if (err) {

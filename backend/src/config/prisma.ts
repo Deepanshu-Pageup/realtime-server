@@ -28,6 +28,7 @@ function buildPoolConfig(databaseUrl: string): MariaDbPoolConfig {
     idleTimeout: env.DB_IDLE_TIMEOUT_S,
     connectTimeout: 5000,
     resetAfterUse: true,
+    allowPublicKeyRetrieval: true,
   };
 }
 
