@@ -124,8 +124,16 @@ export class ChannelManager implements ChannelManagerContract {
         continue;
       }
 
-      socket.send(payload);
-      delivered += 1;
+      try {
+        socket.send(payload, (err) => {
+          if (err) {
+            console.error(`[WS Send Error] socket=${socket.socketId}`, err);
+          }
+        });
+        delivered += 1;
+      } catch (err) {
+        console.error(`[WS Send Error] socket=${socket.socketId}`, err);
+      }
     }
 
     return delivered;
