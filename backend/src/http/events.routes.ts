@@ -3,7 +3,6 @@ import crypto from "node:crypto";
 import { AppError } from "../core/appError.js";
 import { prisma } from "../config/prisma.js";
 import { channelManager } from "../core/channelManager.js";
-import { ok } from "node:assert";
 
 export const eventRouter = Router();
 
@@ -33,7 +32,7 @@ eventRouter.post("/", async (req: Request, res: Response) => {
 
   const app = await prisma.app.findUnique({ where: { appKey } });
 
-  if (!app || !safeSecretEqual(app.appKey, app.appSecret)) {
+  if (!app || !safeSecretEqual(app.appSecret, appSecret)) {
     throw new AppError("Invalid app credentials", {
       statusCode: 401,
       code: "INVALID_CREDENTIALS",
@@ -47,7 +46,7 @@ eventRouter.post("/", async (req: Request, res: Response) => {
     });
   }
 
-  const { channel, event, data, excludeSocketId } = req.body as {
+  const { channel, event, data, excludeSocketId } = (req.body ?? {}) as {
     channel?: unknown;
     event?: unknown;
     data?: unknown;
@@ -61,7 +60,7 @@ eventRouter.post("/", async (req: Request, res: Response) => {
     !CHANNEL_REGEX.test(channel)
   ) {
     throw new AppError("Invalid channel name.", {
-      statusCode: 401,
+      statusCode: 400,
       code: "INVALID_CHANNEL",
     });
   }
@@ -73,7 +72,7 @@ eventRouter.post("/", async (req: Request, res: Response) => {
     !EVENT_REGEX.test(event)
   ) {
     throw new AppError("Invalid event name.", {
-      statusCode: 401,
+      statusCode: 400,
       code: "INVALID_EVENT",
     });
   }
@@ -93,29 +92,23 @@ eventRouter.post("/", async (req: Request, res: Response) => {
 
   if (data === undefined) {
     throw new AppError("Field 'data' is required.", {
-      statusCode: 401,
+      statusCode: 400,
       code: "INVALID_DATA",
     });
   }
-
-  const payload = JSON.stringify({
-    channel,
-    event,
-    data,
-  });
 
   const delivered = channelManager.broadcast(
     app.appKey,
     channel,
     event,
     data,
-    normalizedExcludeSocketId
+    normalizedExcludeSocketId,
   );
 
   res.status(200).json({
-    ok:true,
+    ok: true,
     channel,
     event,
     delivered,
-  })
+  });
 });

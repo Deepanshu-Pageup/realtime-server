@@ -17,6 +17,7 @@ export const openApiSpec = {
   tags: [
     { name: "System", description: "Health & service metadata" },
     { name: "Apps", description: "Project registry & lifecycle" },
+    { name: "Events", description: "Event ingestion & WebSocket fan-out" },
   ],
   components: {
     schemas: {
@@ -292,6 +293,85 @@ export const openApiSpec = {
           },
           "404": {
             description: "Project not found",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ErrorResponse" },
+              },
+            },
+          },
+        },
+      },
+    },
+    [`${API_PREFIX}/events`]: {
+      post: {
+        tags: ["Events"],
+        summary: "Publish a real-time event to a channel",
+        parameters: [
+          {
+            name: "x-app-key",
+            in: "header",
+            required: true,
+            schema: { type: "string", example: "pk_..." },
+          },
+          {
+            name: "x-app-secret",
+            in: "header",
+            required: true,
+            schema: { type: "string", example: "sk_..." },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  channel: { type: "string", example: "chat-room-1" },
+                  event: { type: "string", example: "new-message" },
+                  data: { example: { text: "Hello world!" } },
+                  excludeSocketId: { type: "string", format: "uuid" },
+                },
+                required: ["channel", "event", "data"],
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Event broadcasted",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    ok: { type: "boolean", example: true },
+                    channel: { type: "string", example: "chat-room-1" },
+                    event: { type: "string", example: "new-message" },
+                    delivered: { type: "integer", example: 1 },
+                  },
+                },
+              },
+            },
+          },
+          "400": {
+            description: "Invalid channel, event, data, or excludeSocketId",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ErrorResponse" },
+              },
+            },
+          },
+          "401": {
+            description: "Missing or invalid app credentials",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ErrorResponse" },
+              },
+            },
+          },
+          "403": {
+            description: "App is disabled",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/ErrorResponse" },
