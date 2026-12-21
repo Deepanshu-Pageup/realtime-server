@@ -30,7 +30,9 @@ eventRouter.post("/", async (req: Request, res: Response) => {
     });
   }
 
-  const app = await prisma.app.findUnique({ where: { appKey } });
+  const app = await prisma.app.findFirst({
+    where: { appKey, deletedAt: null },
+  });
 
   if (!app || !safeSecretEqual(app.appSecret, appSecret)) {
     throw new AppError("Invalid app credentials", {

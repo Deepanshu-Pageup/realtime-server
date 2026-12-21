@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireAuth } from "../../http/auth.middleware.js";
 import {
   createAppHandler,
   deleteAppHandler,
@@ -8,6 +9,8 @@ import {
 } from "./apps.controller.js";
 
 export const appsRouter = Router();
+
+appsRouter.use(requireAuth);
 
 appsRouter.post("/", createAppHandler);
 appsRouter.post("/list", listAppsHandler);

@@ -16,11 +16,30 @@ export const openApiSpec = {
   ],
   tags: [
     { name: "System", description: "Health & service metadata" },
-    { name: "Apps", description: "Project registry & lifecycle" },
+    { name: "Auth", description: "Dashboard developer authentication" },
+    { name: "Apps", description: "Project registry & lifecycle (owner-scoped)" },
     { name: "Events", description: "Event ingestion & WebSocket fan-out" },
   ],
   components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "JWT",
+      },
+    },
     schemas: {
+      UserPublicInfo: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid" },
+          name: { type: "string", example: "Deepanshu" },
+          email: { type: "string", format: "email", example: "dev@example.com" },
+          createdAt: { type: "string", format: "date-time" },
+          updatedAt: { type: "string", format: "date-time" },
+        },
+        required: ["id", "name", "email", "createdAt", "updatedAt"],
+      },
       AppPublicInfo: {
         type: "object",
         properties: {
@@ -105,9 +124,72 @@ export const openApiSpec = {
         },
       },
     },
+    [`${API_PREFIX}/auth/register`]: {
+      post: {
+        tags: ["Auth"],
+        summary: "Register a developer account",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  name: { type: "string", example: "Deepanshu" },
+                  email: { type: "string", format: "email", example: "dev@example.com" },
+                  password: { type: "string", minLength: 8, example: "StrongPass123!" },
+                },
+                required: ["name", "email", "password"],
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Registered user and JWT token" },
+          "409": { description: "Email already registered" },
+        },
+      },
+    },
+    [`${API_PREFIX}/auth/login`]: {
+      post: {
+        tags: ["Auth"],
+        summary: "Login with email and password",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  email: { type: "string", format: "email", example: "dev@example.com" },
+                  password: { type: "string", example: "StrongPass123!" },
+                },
+                required: ["email", "password"],
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Authenticated user and JWT token" },
+          "401": { description: "Invalid email or password" },
+        },
+      },
+    },
+    [`${API_PREFIX}/auth/me`]: {
+      get: {
+        tags: ["Auth"],
+        summary: "Get current authenticated developer",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          "200": { description: "Current user info" },
+          "401": { description: "Unauthorized" },
+        },
+      },
+    },
     [`${API_PREFIX}/apps`]: {
       post: {
         tags: ["Apps"],
+        security: [{ bearerAuth: [] }],
         summary: "Create a new project",
         description:
           "Creates a project and returns its generated appKey (pk_*) and appSecret (sk_*).",
@@ -159,6 +241,7 @@ export const openApiSpec = {
     [`${API_PREFIX}/apps/list`]: {
       post: {
         tags: ["Apps"],
+        security: [{ bearerAuth: [] }],
         summary: "List projects with pagination, search, and filters",
         requestBody: {
           required: false,
@@ -206,6 +289,7 @@ export const openApiSpec = {
     [`${API_PREFIX}/apps/{id}`]: {
       get: {
         tags: ["Apps"],
+        security: [{ bearerAuth: [] }],
         summary: "Get project info by ID",
         parameters: [
           {
@@ -242,6 +326,7 @@ export const openApiSpec = {
       },
       delete: {
         tags: ["Apps"],
+        security: [{ bearerAuth: [] }],
         summary: "Delete project by ID",
         parameters: [
           {
@@ -267,6 +352,7 @@ export const openApiSpec = {
     [`${API_PREFIX}/apps/{id}/toggle`]: {
       patch: {
         tags: ["Apps"],
+        security: [{ bearerAuth: [] }],
         summary: "Toggle project active status",
         parameters: [
           {

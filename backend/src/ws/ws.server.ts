@@ -206,8 +206,8 @@ export function attachWebSocketServer(
           return;
         }
 
-        const app = await prisma.app.findUnique({
-          where: { appKey },
+        const app = await prisma.app.findFirst({
+          where: { appKey, deletedAt: null },
           select: {
             id: true,
             appKey: true,

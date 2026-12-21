@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type { App, Prisma } from "../../../generated/prisma/client.js";
 import { prisma } from "../../config/prisma.js";
 import { AppError } from "../../core/appError.js";
+import { channelManager } from "../../core/channelManager.js";
 import {
   buildPaginationMeta,
   getPaginationOffset,
@@ -30,23 +31,28 @@ const appPublicSelect = {
   updatedAt: true,
 } satisfies Prisma.AppSelect;
 
-export async function createAppRecord(input: CreateAppInput): Promise<App> {
+export async function createAppRecord(
+  input: CreateAppInput,
+  userId: string,
+): Promise<App> {
   return prisma.app.create({
     data: {
       name: input.name,
       appKey: generateAppKey(),
       appSecret: generateAppSecret(),
+      userId,
     },
   });
 }
 
 export async function listApps(
   input: ListAppsInput,
+  userId: string,
 ): Promise<PaginatedResult<AppPublicInfo>> {
   const { page, limit, search, isActive } = input;
   const skip = getPaginationOffset(page, limit);
 
-  const where: Prisma.AppWhereInput = {};
+  const where: Prisma.AppWhereInput = { userId, deletedAt: null };
 
   if (search !== undefined) {
     where.OR = [
@@ -76,9 +82,12 @@ export async function listApps(
   };
 }
 
-export async function getAppById(id: string): Promise<AppPublicInfo> {
-  const app = await prisma.app.findUnique({
-    where: { id },
+export async function getAppById(
+  id: string,
+  userId: string,
+): Promise<AppPublicInfo> {
+  const app = await prisma.app.findFirst({
+    where: { id, userId, deletedAt: null },
     select: appPublicSelect,
   });
 
@@ -89,9 +98,12 @@ export async function getAppById(id: string): Promise<AppPublicInfo> {
   return app;
 }
 
-export async function toggleAppStatus(id: string): Promise<AppPublicInfo> {
-  const existing = await prisma.app.findUnique({
-    where: { id },
+export async function toggleAppStatus(
+  id: string,
+  userId: string,
+): Promise<AppPublicInfo> {
+  const existing = await prisma.app.findFirst({
+    where: { id, userId, deletedAt: null },
     select: { id: true, isActive: true },
   });
 
@@ -106,12 +118,23 @@ export async function toggleAppStatus(id: string): Promise<AppPublicInfo> {
   });
 }
 
-export async function deleteAppRecord(id: string): Promise<void> {
-  const existing = await prisma.app.findUnique({ where: { id } });
+export async function deleteAppRecord(id: string, userId: string): Promise<void> {
+  const existing = await prisma.app.findFirst({
+    where: { id, userId, deletedAt: null },
+    select: { id: true, appKey: true },
+  });
 
   if (!existing) {
     throw AppError.notFound("Project not found");
   }
 
-  await prisma.app.delete({ where: { id } });
+  await prisma.app.update({
+    where: { id },
+    data: {
+      deletedAt: new Date(),
+      isActive: false,
+    },
+  });
+
+  channelManager.removeKey(existing.appKey);
 }

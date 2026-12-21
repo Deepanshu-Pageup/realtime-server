@@ -21,6 +21,14 @@ const envSchema = z.object({
   DB_POOL_LIMIT: z.coerce.number().int().min(1).max(100).default(10),
   DB_ACQUIRE_TIMEOUT_MS: z.coerce.number().int().min(1000).default(10000),
   DB_IDLE_TIMEOUT_S: z.coerce.number().int().min(0).default(300),
+  JWT_SECRET: z
+    .string()
+    .min(32, "JWT_SECRET must be at least 32 characters"),
+  JWT_EXPIRES_IN_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .default(60 * 60 * 24 * 7),
   CORS_ORIGIN: z.string().min(1).default("*"),
 });
 

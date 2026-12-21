@@ -12,14 +12,33 @@ datasource db {
   provider = "mysql"
 }
 
-model App {
-  id        String   @id @default(uuid()) @db.Char(36)
-  name      String   @db.VarChar(100)
-  appKey    String   @unique @db.VarChar(64)
-  appSecret String   @db.VarChar(128)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model User {
+  id           String   @id @default(uuid()) @db.Char(36)
+  name         String   @db.VarChar(100)
+  email        String   @unique @db.VarChar(255)
+  password     String   @db.VarChar(255)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  apps      App[]
 
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model App {
+  id        String    @id @default(uuid()) @db.Char(36)
+  name      String    @db.VarChar(100)
+  appKey    String    @unique @db.VarChar(64)
+  appSecret String    @db.VarChar(128)
+  isActive  Boolean   @default(true)
+  userId    String?   @db.Char(36)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([userId])
+  @@index([deletedAt])
   @@map("apps")
 }
