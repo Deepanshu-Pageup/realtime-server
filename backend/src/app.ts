@@ -1,20 +1,16 @@
-import cors from "cors";
 import express, { type Express } from "express";
 import swaggerUi from "swagger-ui-express";
 import { API_PREFIX, env } from "./config/env.js";
 import { AppError } from "./core/appError.js";
 import { openApiSpec } from "./docs/openapi.js";
+import { corsMiddleware } from "./http/cors.middleware.js";
 import { errorMiddleware } from "./http/error.middleware.js";
 import { apiRouter } from "./http/index.route.js";
 
 export function createApp(): Express {
   const app = express();
 
-  app.use(
-    cors({
-      origin: env.CORS_ORIGIN === "*" ? true : env.CORS_ORIGIN.split(","),
-    }),
-  );
+  app.use(corsMiddleware);
   app.use(express.json({ limit: "1mb" }));
 
   app.get("/health", (_req, res) => {
