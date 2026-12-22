@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma7 generate",
     "prisma:migrate": "prisma7 migrate dev",
+    "prisma:seed": "tsx prisma/seed.ts",
     "prisma:studio": "prisma7 studio"
   },
   "keywords": [],
