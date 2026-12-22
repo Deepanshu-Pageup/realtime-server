@@ -303,11 +303,16 @@ export class RealtimeClient {
       case "event": {
         const channelState = this.channels.get(frame.channel);
         const callbacks = channelState?.listeners.get(frame.event);
-        if (!callbacks) {
-          return;
+        if (callbacks) {
+          for (const cb of callbacks) {
+            cb(frame.data);
+          }
         }
-        for (const cb of callbacks) {
-          cb(frame.data);
+        const wildcardCallbacks = channelState?.listeners.get("*");
+        if (wildcardCallbacks) {
+          for (const cb of wildcardCallbacks) {
+            cb({ event: frame.event, data: frame.data });
+          }
         }
         break;
       }

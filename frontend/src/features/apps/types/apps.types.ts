@@ -3,6 +3,7 @@ import type { PaginationMeta } from "@/shared/types/api";
 export interface AppPublicInfo {
   id: string;
   name: string;
+  appKey: string;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
