@@ -7,7 +7,10 @@ import { AppsTable } from "./AppsTable";
 import { AppsToolbar } from "./AppsToolbar";
 import { ConfirmActionModal } from "./ConfirmActionModal";
 import { CreateAppModal } from "./CreateAppModal";
-import { CredentialsModal } from "./CredentialsModal";
+import {
+  CredentialsModal,
+  type CredentialsModalMode,
+} from "./CredentialsModal";
 
 export function AppsRegistry() {
   const {
@@ -29,7 +32,7 @@ export function AppsRegistry() {
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [credentialsModal, setCredentialsModal] = useState<{
-    title: string;
+    mode: CredentialsModalMode;
     app: AppWithCredentials;
   } | null>(null);
   const [pendingRotate, setPendingRotate] = useState<AppPublicInfo | null>(
@@ -47,7 +50,7 @@ export function AppsRegistry() {
     const rotated = await rotateSecret(target.id);
     setPendingRotate(null);
     setCredentialsModal({
-      title: "App Secret Rotated",
+      mode: "rotated",
       app: rotated,
     });
   }
@@ -107,7 +110,7 @@ export function AppsRegistry() {
         onCreate={createApp}
         onCreated={(app) =>
           setCredentialsModal({
-            title: "Project Created",
+            mode: "created",
             app,
           })
         }
@@ -115,7 +118,7 @@ export function AppsRegistry() {
 
       <CredentialsModal
         app={credentialsModal?.app ?? null}
-        title={credentialsModal?.title ?? ""}
+        mode={credentialsModal?.mode ?? "created"}
         onClose={() => setCredentialsModal(null)}
       />
 
