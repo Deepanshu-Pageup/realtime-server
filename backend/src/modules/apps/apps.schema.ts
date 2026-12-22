@@ -16,6 +16,8 @@ export const appIdParamSchema = z.object({
 export const listAppsSchema = paginationQuerySchema.extend({
   search: z.string().trim().min(1).optional(),
   isActive: z.boolean().optional(),
+  sortBy: z.enum(["name", "createdAt"]).default("createdAt"),
+  sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
 export type CreateAppInput = z.infer<typeof createAppSchema>;

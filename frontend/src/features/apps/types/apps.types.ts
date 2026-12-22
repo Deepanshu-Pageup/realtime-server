@@ -17,11 +17,16 @@ export interface CreateAppPayload {
   name: string;
 }
 
+export type AppSortField = "name" | "createdAt";
+export type SortOrder = "asc" | "desc";
+
 export interface ListAppsParams {
   page?: number;
   limit?: number;
   search?: string;
   isActive?: boolean;
+  sortBy?: AppSortField;
+  sortOrder?: SortOrder;
 }
 
 export interface AppsListResult {

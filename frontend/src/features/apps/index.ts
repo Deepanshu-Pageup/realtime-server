@@ -10,8 +10,10 @@ export {
 export { appsService } from "./services/apps.service";
 export type {
   AppPublicInfo,
+  AppSortField,
   AppsListResult,
   AppWithCredentials,
   CreateAppPayload,
   ListAppsParams,
+  SortOrder,
 } from "./types/apps.types";

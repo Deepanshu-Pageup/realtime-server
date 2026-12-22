@@ -73,7 +73,7 @@ export async function listApps(
   input: ListAppsInput,
   userId: string,
 ): Promise<PaginatedResult<AppPublicInfo>> {
-  const { page, limit, search, isActive } = input;
+  const { page, limit, search, isActive, sortBy, sortOrder } = input;
   const skip = getPaginationOffset(page, limit);
 
   const where: Prisma.AppWhereInput = { userId, deletedAt: null };
@@ -89,11 +89,14 @@ export async function listApps(
     where.isActive = isActive;
   }
 
+  const orderBy: Prisma.AppOrderByWithRelationInput =
+    sortBy === "name" ? { name: sortOrder } : { createdAt: sortOrder };
+
   const [items, total] = await prisma.$transaction([
     prisma.app.findMany({
       where,
       select: appPublicSelect,
-      orderBy: { createdAt: "desc" },
+      orderBy,
       skip,
       take: limit,
     }),

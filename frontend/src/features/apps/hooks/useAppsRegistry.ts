@@ -7,11 +7,13 @@ import type { PaginationMeta } from "@/shared/types/api";
 import { appsService } from "../services/apps.service";
 import type {
   AppPublicInfo,
+  AppSortField,
   AppWithCredentials,
   CreateAppPayload,
+  SortOrder,
 } from "../types/apps.types";
 
-export type AppStatusFilter = "all" | "active" | "disabled";
+export type AppStatusFilter = "all" | "active" | "inactive";
 
 const ACTION_MIN_DELAY_MS = 400;
 
@@ -36,6 +38,8 @@ export function useAppsRegistry() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<AppStatusFilter>("all");
+  const [sortBy, setSortBy] = useState<AppSortField>("createdAt");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const [reloadTick, setReloadTick] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +54,8 @@ export function useAppsRegistry() {
       .listApps({
         page,
         limit: 10,
+        sortBy,
+        sortOrder,
         ...(debouncedSearch ? { search: debouncedSearch } : {}),
         ...(statusFilter !== "all"
           ? { isActive: statusFilter === "active" }
@@ -80,7 +86,7 @@ export function useAppsRegistry() {
     return () => {
       active = false;
     };
-  }, [page, debouncedSearch, statusFilter, reloadTick]);
+  }, [page, debouncedSearch, statusFilter, sortBy, sortOrder, reloadTick]);
 
   const refresh = useCallback(() => {
     setIsLoading(true);
@@ -103,6 +109,30 @@ export function useAppsRegistry() {
     setStatusFilter(next);
     setPage(1);
   }, []);
+
+  const handleSortChange = useCallback(
+    (field: AppSortField, order: SortOrder) => {
+      setIsLoading(true);
+      setSortBy(field);
+      setSortOrder(order);
+      setPage(1);
+    },
+    [],
+  );
+
+  const toggleSort = useCallback(
+    (field: AppSortField) => {
+      setIsLoading(true);
+      if (sortBy === field) {
+        setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+      } else {
+        setSortBy(field);
+        setSortOrder(field === "name" ? "asc" : "desc");
+      }
+      setPage(1);
+    },
+    [sortBy],
+  );
 
   const createApp = useCallback(
     async (input: CreateAppPayload): Promise<AppWithCredentials> => {
@@ -185,6 +215,10 @@ export function useAppsRegistry() {
     setSearch: handleSearchChange,
     statusFilter,
     setStatusFilter: handleStatusFilterChange,
+    sortBy,
+    sortOrder,
+    setSort: handleSortChange,
+    toggleSort,
     isLoading,
     error,
     busyAppId,

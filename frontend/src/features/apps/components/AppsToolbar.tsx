@@ -5,19 +5,34 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { AppStatusFilter } from "../hooks/useAppsRegistry";
+import type { AppSortField, SortOrder } from "../types/apps.types";
 
 interface AppsToolbarProps {
   search: string;
   onSearchChange: (value: string) => void;
   statusFilter: AppStatusFilter;
   onStatusFilterChange: (next: AppStatusFilter) => void;
+  sortBy: AppSortField;
+  sortOrder: SortOrder;
+  onSortChange: (field: AppSortField, order: SortOrder) => void;
   onOpenCreate: () => void;
 }
 
 const FILTER_OPTIONS: { value: AppStatusFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "active", label: "Active" },
-  { value: "disabled", label: "Disabled" },
+  { value: "inactive", label: "Inactive" },
+];
+
+const SORT_OPTIONS: {
+  label: string;
+  field: AppSortField;
+  order: SortOrder;
+}[] = [
+  { label: "Newest", field: "createdAt", order: "desc" },
+  { label: "Oldest", field: "createdAt", order: "asc" },
+  { label: "Name A–Z", field: "name", order: "asc" },
+  { label: "Name Z–A", field: "name", order: "desc" },
 ];
 
 export function AppsToolbar({
@@ -25,11 +40,16 @@ export function AppsToolbar({
   onSearchChange,
   statusFilter,
   onStatusFilterChange,
+  sortBy,
+  sortOrder,
+  onSortChange,
   onOpenCreate,
 }: AppsToolbarProps) {
+  const currentSortValue = `${sortBy}:${sortOrder}`;
+
   return (
-    <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-4 border-b border-border pb-6 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-1 flex-wrap items-center gap-3">
         <div className="relative w-full sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -41,7 +61,7 @@ export function AppsToolbar({
           />
         </div>
 
-        <div className="inline-flex items-center rounded-full border border-border p-1 bg-muted/40 self-start">
+        <div className="inline-flex items-center rounded-full border border-border bg-muted/40 p-1">
           {FILTER_OPTIONS.map((opt) => (
             <button
               key={opt.value}
@@ -58,12 +78,34 @@ export function AppsToolbar({
             </button>
           ))}
         </div>
+
+        <select
+          aria-label="Sort projects"
+          value={currentSortValue}
+          onChange={(e) => {
+            const [field, order] = e.target.value.split(":") as [
+              AppSortField,
+              SortOrder,
+            ];
+            onSortChange(field, order);
+          }}
+          className="h-10 rounded-full border border-border bg-background px-4 text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring"
+        >
+          {SORT_OPTIONS.map((opt) => (
+            <option
+              key={`${opt.field}:${opt.order}`}
+              value={`${opt.field}:${opt.order}`}
+            >
+              Sort: {opt.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       <Button
         type="button"
         onClick={onOpenCreate}
-        className="h-10 rounded-full bg-foreground px-5 text-xs font-semibold uppercase tracking-[0.12em] text-background hover:bg-foreground/90"
+        className="h-10 shrink-0 rounded-full bg-foreground px-5 text-xs font-semibold uppercase tracking-[0.12em] text-background hover:bg-foreground/90"
       >
         <Plus className="mr-1.5 h-4 w-4" />
         New Project

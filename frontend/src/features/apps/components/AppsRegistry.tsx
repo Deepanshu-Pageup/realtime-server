@@ -21,6 +21,10 @@ export function AppsRegistry() {
     setSearch,
     statusFilter,
     setStatusFilter,
+    sortBy,
+    sortOrder,
+    setSort,
+    toggleSort,
     isLoading,
     error,
     busyAppId,
@@ -100,6 +104,9 @@ export function AppsRegistry() {
         onSearchChange={setSearch}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSortChange={setSort}
         onOpenCreate={() => setIsCreateOpen(true)}
       />
 
@@ -117,6 +124,9 @@ export function AppsRegistry() {
         meta={meta}
         isLoading={isLoading}
         busyAppId={busyAppId}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onToggleSort={toggleSort}
         onPageChange={setPage}
         onToggle={handleToggleRequest}
         onRotateSecret={(app) => setPendingRotate(app)}

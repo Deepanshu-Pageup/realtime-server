@@ -268,6 +268,16 @@ export const openApiSpec = {
                   },
                   search: { type: "string", example: "chat" },
                   isActive: { type: "boolean", example: true },
+                  sortBy: {
+                    type: "string",
+                    enum: ["name", "createdAt"],
+                    default: "createdAt",
+                  },
+                  sortOrder: {
+                    type: "string",
+                    enum: ["asc", "desc"],
+                    default: "desc",
+                  },
                 },
               },
             },

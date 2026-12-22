@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   ArrowUpRight,
   Check,
   Copy,
@@ -13,17 +16,43 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import type { PaginationMeta } from "@/shared/types/api";
-import type { AppPublicInfo } from "../types/apps.types";
+import type {
+  AppPublicInfo,
+  AppSortField,
+  SortOrder,
+} from "../types/apps.types";
 
 interface AppsTableProps {
   items: AppPublicInfo[];
   meta: PaginationMeta;
   isLoading: boolean;
   busyAppId: string | null;
+  sortBy: AppSortField;
+  sortOrder: SortOrder;
+  onToggleSort: (field: AppSortField) => void;
   onPageChange: (page: number) => void;
   onToggle: (app: AppPublicInfo) => void;
   onRotateSecret: (app: AppPublicInfo) => void;
   onDelete: (app: AppPublicInfo) => void;
+}
+
+function SortIcon({
+  field,
+  activeField,
+  order,
+}: {
+  field: AppSortField;
+  activeField: AppSortField;
+  order: SortOrder;
+}) {
+  if (field !== activeField) {
+    return <ArrowUpDown className="h-3.5 w-3.5 opacity-50" />;
+  }
+  return order === "asc" ? (
+    <ArrowUp className="h-3.5 w-3.5 text-foreground" />
+  ) : (
+    <ArrowDown className="h-3.5 w-3.5 text-foreground" />
+  );
 }
 
 function formatDate(iso: string): string {
@@ -39,6 +68,9 @@ export function AppsTable({
   meta,
   isLoading,
   busyAppId,
+  sortBy,
+  sortOrder,
+  onToggleSort,
   onPageChange,
   onToggle,
   onRotateSecret,
@@ -93,10 +125,36 @@ export function AppsTable({
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border bg-muted/30 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
             <tr>
-              <th className="px-5 py-3.5">Project</th>
+              <th className="px-5 py-3.5">
+                <button
+                  type="button"
+                  onClick={() => onToggleSort("name")}
+                  className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors"
+                >
+                  <span>Project</span>
+                  <SortIcon
+                    field="name"
+                    activeField={sortBy}
+                    order={sortOrder}
+                  />
+                </button>
+              </th>
               <th className="px-5 py-3.5">App ID</th>
               <th className="px-5 py-3.5">Status</th>
-              <th className="px-5 py-3.5">Created</th>
+              <th className="px-5 py-3.5">
+                <button
+                  type="button"
+                  onClick={() => onToggleSort("createdAt")}
+                  className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors"
+                >
+                  <span>Created</span>
+                  <SortIcon
+                    field="createdAt"
+                    activeField={sortBy}
+                    order={sortOrder}
+                  />
+                </button>
+              </th>
               <th className="px-5 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
@@ -135,7 +193,7 @@ export function AppsTable({
                             : "h-2 w-2 rounded-full bg-[#E14434]"
                         }
                       />
-                      {app.isActive ? "Active" : "Disabled"}
+                      {app.isActive ? "Active" : "Inactive"}
                     </span>
                   </td>
                   <td className="px-5 py-4 text-xs text-muted-foreground">
