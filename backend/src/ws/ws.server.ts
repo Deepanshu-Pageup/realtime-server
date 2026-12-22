@@ -115,6 +115,7 @@ export function attachWebSocketServer(
       const ws = rawWs as HeartbeatWebSocket;
       ws.socketId = crypto.randomUUID();
       ws.isAlive = true;
+      channelManager.registerSocket(app.appKey, ws);
 
       sendFrame(ws, {
         type: "connection_established",

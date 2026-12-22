@@ -104,18 +104,24 @@ export async function toggleAppStatus(
 ): Promise<AppPublicInfo> {
   const existing = await prisma.app.findFirst({
     where: { id, userId, deletedAt: null },
-    select: { id: true, isActive: true },
+    select: { id: true, appKey: true, isActive: true },
   });
 
   if (!existing) {
     throw AppError.notFound("Project not found");
   }
 
-  return prisma.app.update({
+  const updated = await prisma.app.update({
     where: { id },
     data: { isActive: !existing.isActive },
     select: appPublicSelect,
   });
+
+  if (!updated.isActive) {
+    channelManager.disconnectApp(existing.appKey, 4003, "App disabled");
+  }
+
+  return updated;
 }
 
 export async function deleteAppRecord(id: string, userId: string): Promise<void> {
@@ -136,5 +142,5 @@ export async function deleteAppRecord(id: string, userId: string): Promise<void>
     },
   });
 
-  channelManager.removeKey(existing.appKey);
+  channelManager.disconnectApp(existing.appKey, 4003, "App deleted");
 }
