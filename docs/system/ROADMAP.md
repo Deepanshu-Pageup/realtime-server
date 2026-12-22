@@ -14,12 +14,12 @@
 **Goal:** Set up Express, TypeScript, MySQL, Prisma, and project key generation.
 
 ### Tasks
-- [ ] Initialize `server/` with TypeScript, Express, `ws`, `cors`, `dotenv`, `@prisma/client@7`, and `@prisma/prisma7@7`.
-- [ ] Run `npx prisma7 init --datasource-provider mysql`.
-- [ ] Create `prisma/schema.prisma` with the `App` model (`id`, `name`, `appKey`, `appSecret`, `isActive`, `createdAt`, `updatedAt`).
-- [ ] Run initial Prisma migration (`npx prisma7 migrate dev --name init_apps`).
-- [ ] Implement `src/config/db.ts` (Prisma client) and `src/config/env.ts` (validate `PORT`, `DATABASE_URL`).
-- [ ] Implement `src/http/apps.routes.ts`:
+- [x] Initialize `server/` with TypeScript, Express, `ws`, `cors`, `dotenv`, `@prisma/client@7`, and `@prisma/prisma7@7`.
+- [x] Run `npx prisma7 init --datasource-provider mysql`.
+- [x] Create `prisma/schema.prisma` with the `App` model (`id`, `name`, `appKey`, `appSecret`, `isActive`, `createdAt`, `updatedAt`).
+- [x] Run initial Prisma migration (`npx prisma7 migrate dev --name init_apps`).
+- [x] Implement `src/config/db.ts` (Prisma client) and `src/config/env.ts` (validate `PORT`, `DATABASE_URL`).
+- [x] Implement `src/http/apps.routes.ts`:
   - `POST /api/apps` — create project and generate `pk_*` / `sk_*` keys using `node:crypto`.
   - `GET /api/apps` — list all projects.
   - `PATCH /api/apps/:id/toggle` — enable/disable `isActive`.
@@ -35,20 +35,20 @@
 **Goal:** Accept WebSocket connections, validate `appKey`, manage channels, and clean up dead sockets.
 
 ### Tasks
-- [ ] Build `src/core/channelManager.ts` with:
+- [x] Build `src/core/channelManager.ts` with:
   - `subscribe(appKey, channel, ws)`
   - `unsubscribe(appKey, channel, ws)`
   - `removeSocket(ws)`
   - `broadcast(appKey, channel, event, data, excludeSocketId?)`
   - `getStats(appKey)` (active connections and channel counts)
-- [ ] Build `src/ws/wsServer.ts`:
+- [x] Build `src/ws/wsServer.ts`:
   - Attach `WebSocketServer` to the shared `http.Server` on path `/ws`.
   - Validate `appKey` query param against MySQL on connection.
   - Assign `socketId` and send `connection_established` frame.
   - Route `subscribe`, `unsubscribe`, and `ping` frames.
   - Implement 30-second heartbeat (`ping`/`pong`) to terminate dead connections.
   - Clean up subscriptions on `close`.
-- [ ] Wire Express + `wsServer` together in `src/server.ts`.
+- [x] Wire Express + `wsServer` together in `src/server.ts`.
 
 ### Acceptance Criteria
 - Connecting with an invalid `appKey` closes immediately with code `4002`.
@@ -61,11 +61,11 @@
 **Goal:** Allow external backends to push events and secure private channels with HMAC-SHA256.
 
 ### Tasks
-- [ ] Build `src/core/auth.ts`:
+- [x] Build `src/core/auth.ts`:
   - `verifyChannelAuth(appSecret, socketId, channel, providedSignature): boolean` using `crypto.createHmac("sha256", appSecret)` and `crypto.timingSafeEqual`.
-- [ ] Update `wsServer.ts` `subscribe` handler:
+- [x] Update `wsServer.ts` `subscribe` handler:
   - If `channel.startsWith("private-")`, require and verify `msg.auth` before subscribing.
-- [ ] Build `src/http/events.routes.ts`:
+- [x] Build `src/http/events.routes.ts`:
   - `POST /api/apps/:appId/events` — verify `x-app-secret` header against `App.appSecret`, validate `{ channel, event, data }`, and call `channelManager.broadcast(...)`.
 
 ### Acceptance Criteria
@@ -79,7 +79,7 @@
 **Goal:** Create a single drop-in TypeScript file usable in any frontend project.
 
 ### Tasks
-- [ ] Implement `RealtimeClient` class in `sdk/websocket.ts`:
+- [x] Implement `RealtimeClient` class in `sdk/websocket.ts`:
   - Constructor: `(url: string, appKey: string, options?: { authEndpoint?: string })`.
   - Queue `subscribe()` calls made before the socket reaches `OPEN`.
   - Support `const ch = client.subscribe("room-1"); ch.bind("msg", cb); ch.unsubscribe();`.
@@ -96,7 +96,7 @@
 **Goal:** Build a clean UI to manage projects and test live events without Postman.
 
 ### Tasks
-- [ ] Initialize `dashboard/` with Next.js (App Router) + Tailwind CSS.
+- [x] Initialize `dashboard/` with Next.js (App Router) + Tailwind CSS.
 - [ ] **Projects Page:** Table/cards listing all apps with a "Create Project" modal and one-click copy buttons for `appId`, `appKey`, and `appSecret`.
 - [ ] **Project Detail & Live Event Console:**
   - Connect to the server using `sdk/websocket.ts` with the selected project's `appKey`.
