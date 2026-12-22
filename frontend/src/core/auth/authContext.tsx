@@ -9,27 +9,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { apiClient, registerUnauthorizedHandler } from "@/core/api/client";
-import type { ApiSuccessResponse } from "@/shared/types/api";
+import { registerUnauthorizedHandler } from "@/core/api/client";
+import {
+  authService,
+  type AuthUser,
+  type LoginPayload,
+  type RegisterPayload,
+} from "@/features/auth/services/auth.service";
 
-export interface AuthUser {
-  id: string;
-  name: string;
-  email: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface LoginPayload {
-  email: string;
-  password: string;
-}
-
-export interface RegisterPayload {
-  name: string;
-  email: string;
-  password: string;
-}
+export type { AuthUser, LoginPayload, RegisterPayload };
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -48,12 +36,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = useCallback(async (): Promise<AuthUser | null> => {
     try {
-      const res = await apiClient.get<ApiSuccessResponse<AuthUser>>(
-        "/auth/me",
-        { skipUnauthorizedHandler: true },
-      );
-      setUser(res.data);
-      return res.data;
+      const me = await authService.getMe();
+      setUser(me);
+      return me;
     } catch {
       setUser(null);
       return null;
@@ -80,34 +65,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshUser]);
 
   const login = useCallback(async (input: LoginPayload): Promise<AuthUser> => {
-    const res = await apiClient.post<ApiSuccessResponse<{ user: AuthUser }>>(
-      "/auth/login",
-      input,
-      { skipUnauthorizedHandler: true },
-    );
-    setUser(res.data.user);
-    return res.data.user;
+    const loggedInUser = await authService.login(input);
+    setUser(loggedInUser);
+    return loggedInUser;
   }, []);
 
   const register = useCallback(
     async (input: RegisterPayload): Promise<AuthUser> => {
-      const res = await apiClient.post<ApiSuccessResponse<{ user: AuthUser }>>(
-        "/auth/register",
-        input,
-        { skipUnauthorizedHandler: true },
-      );
-      setUser(res.data.user);
-      return res.data.user;
+      const registeredUser = await authService.register(input);
+      setUser(registeredUser);
+      return registeredUser;
     },
     [],
   );
 
   const logout = useCallback(async (): Promise<void> => {
-    await apiClient.post<{ ok: true; message: string }>(
-      "/auth/logout",
-      undefined,
-      { skipUnauthorizedHandler: true },
-    );
+    await authService.logout();
     setUser(null);
   }, []);
 

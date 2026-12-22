@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
+import { AuthProvider } from "@/core/auth/authContext";
+import { ThemeProvider } from "@/core/theme/themeContext";
 import "./globals.css";
-import { Geist } from "next/font/google";
-import { cn } from "@/lib/utils";
-
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
-  title: "Realtime Server Dashboard",
-  description: "Self-hosted multi-tenant WebSocket platform dashboard",
+  title: "Realtime Server — Developer Console",
+  description: "Self-hosted, multi-tenant real-time WebSocket platform",
 };
 
 export default function RootLayout({
@@ -16,9 +14,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)}>
-      <body className="antialiased bg-slate-950 text-slate-100">
-        {children}
+    <html lang="en" suppressHydrationWarning>
+      <body className="min-h-screen bg-background font-sans text-foreground antialiased">
+        <ThemeProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
