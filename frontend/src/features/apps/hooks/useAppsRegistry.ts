@@ -13,6 +13,14 @@ import type {
 
 export type AppStatusFilter = "all" | "active" | "disabled";
 
+const ACTION_MIN_DELAY_MS = 400;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    globalThis.setTimeout(resolve, ms);
+  });
+}
+
 const EMPTY_META: PaginationMeta = {
   page: 1,
   limit: 10,
@@ -112,7 +120,10 @@ export function useAppsRegistry() {
     setError(null);
 
     try {
-      const updated = await appsService.toggleApp(id);
+      const [updated] = await Promise.all([
+        appsService.toggleApp(id),
+        sleep(ACTION_MIN_DELAY_MS),
+      ]);
       setItems((prev) =>
         prev.map((item) => (item.id === id ? updated : item)),
       );
@@ -131,7 +142,11 @@ export function useAppsRegistry() {
       setError(null);
 
       try {
-        return await appsService.rotateSecret(id);
+        const [rotated] = await Promise.all([
+          appsService.rotateSecret(id),
+          sleep(ACTION_MIN_DELAY_MS),
+        ]);
+        return rotated;
       } finally {
         setBusyAppId(null);
       }
@@ -145,7 +160,10 @@ export function useAppsRegistry() {
       setError(null);
 
       try {
-        await appsService.deleteApp(id);
+        await Promise.all([
+          appsService.deleteApp(id),
+          sleep(ACTION_MIN_DELAY_MS),
+        ]);
         refresh();
       } catch (err) {
         setError(

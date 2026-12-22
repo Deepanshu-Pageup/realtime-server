@@ -10,6 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import type { PaginationMeta } from "@/shared/types/api";
 import type { AppPublicInfo } from "../types/apps.types";
@@ -47,8 +48,29 @@ export function AppsTable({
 
   if (isLoading && items.length === 0) {
     return (
-      <div className="py-16 text-center font-mono text-xs uppercase tracking-widest text-muted-foreground">
-        Loading projects...
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="border-b border-border bg-muted/30 px-5 py-3.5">
+          <Skeleton className="h-4 w-full max-w-md" />
+        </div>
+        <div className="divide-y divide-border">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div
+              key={index}
+              className="flex items-center justify-between px-5 py-4"
+            >
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-6 w-20 rounded-full" />
+              <Skeleton className="hidden h-4 w-24 sm:block" />
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-8 w-20 rounded-full" />
+                <Skeleton className="h-8 w-8 rounded-full" />
+                <Skeleton className="h-8 w-8 rounded-full" />
+                <Skeleton className="h-8 w-8 rounded-full" />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

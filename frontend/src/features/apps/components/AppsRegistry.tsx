@@ -35,12 +35,31 @@ export function AppsRegistry() {
     mode: CredentialsModalMode;
     app: AppWithCredentials;
   } | null>(null);
+  const [pendingDeactivate, setPendingDeactivate] =
+    useState<AppPublicInfo | null>(null);
   const [pendingRotate, setPendingRotate] = useState<AppPublicInfo | null>(
     null,
   );
   const [pendingDelete, setPendingDelete] = useState<AppPublicInfo | null>(
     null,
   );
+
+  function handleToggleRequest(app: AppPublicInfo) {
+    if (app.isActive) {
+      setPendingDeactivate(app);
+      return;
+    }
+    void toggleApp(app.id);
+  }
+
+  async function handleConfirmDeactivate() {
+    if (!pendingDeactivate) {
+      return;
+    }
+    const target = pendingDeactivate;
+    await toggleApp(target.id);
+    setPendingDeactivate(null);
+  }
 
   async function handleConfirmRotate() {
     if (!pendingRotate) {
@@ -99,7 +118,7 @@ export function AppsRegistry() {
         isLoading={isLoading}
         busyAppId={busyAppId}
         onPageChange={setPage}
-        onToggle={(app) => void toggleApp(app.id)}
+        onToggle={handleToggleRequest}
         onRotateSecret={(app) => setPendingRotate(app)}
         onDelete={(app) => setPendingDelete(app)}
       />
@@ -120,6 +139,19 @@ export function AppsRegistry() {
         app={credentialsModal?.app ?? null}
         mode={credentialsModal?.mode ?? "created"}
         onClose={() => setCredentialsModal(null)}
+      />
+
+      <ConfirmActionModal
+        open={pendingDeactivate !== null}
+        title="Deactivate Project?"
+        description={`Deactivating "${pendingDeactivate?.name ?? ""}" will immediately disconnect all active WebSocket clients and reject new connections or events until re-enabled.`}
+        confirmLabel="Deactivate"
+        destructive
+        isBusy={
+          pendingDeactivate !== null && busyAppId === pendingDeactivate.id
+        }
+        onConfirm={() => void handleConfirmDeactivate()}
+        onClose={() => setPendingDeactivate(null)}
       />
 
       <ConfirmActionModal
