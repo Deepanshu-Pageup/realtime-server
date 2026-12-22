@@ -97,7 +97,7 @@
 
 ### Tasks
 - [x] Initialize `dashboard/` with Next.js (App Router) + Tailwind CSS.
-- [ ] **Projects Page:** Table/cards listing all apps with a "Create Project" modal and one-click copy buttons for `appId`, `appKey`, and `appSecret`.
+- [x] **Projects Page:** Table/cards listing all apps with a "Create Project" modal and one-click copy buttons for `appId`, `appKey`, and `appSecret`.
 - [ ] **Project Detail & Live Event Console:**
   - Connect to the server using `sdk/websocket.ts` with the selected project's `appKey`.
   - UI to subscribe to any channel and view incoming live event frames in real time.
