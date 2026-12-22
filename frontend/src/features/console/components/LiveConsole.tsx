@@ -141,7 +141,7 @@ export function LiveConsole({ app }: LiveConsoleProps) {
       <div className="flex flex-col gap-4 border-b border-border pb-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-2">
           <Link
-            href="/"
+            href="/apps"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />

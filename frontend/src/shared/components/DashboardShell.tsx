@@ -1,31 +1,66 @@
 "use client";
 
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { LogOut } from "lucide-react";
+import { usePathname } from "next/navigation";
+import {
+  BookOpen,
+  Boxes,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/core/auth/authContext";
+import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./ThemeToggle";
+
+const NAV_ITEMS = [
+  { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/apps", label: "Projects", icon: Boxes },
+  { href: "/docs", label: "Docs", icon: BookOpen },
+] as const;
+
+function isNavActive(pathname: string, href: string): boolean {
+  if (href === "/") {
+    return pathname === "/";
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
+  const pathname = usePathname();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <header className="border-b border-border">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-          <div className="flex items-center gap-6">
+      {/* Top Header */}
+      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-xs">
+        <div className="flex h-16 items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setMobileNavOpen((prev) => !prev)}
+              aria-label="Toggle navigation"
+              className="h-9 w-9 rounded-full md:hidden"
+            >
+              {mobileNavOpen ? (
+                <X className="h-4 w-4" />
+              ) : (
+                <Menu className="h-4 w-4" />
+              )}
+            </Button>
+
             <Link
               href="/"
               className="font-mono text-sm font-semibold tracking-tight hover:opacity-80 transition-opacity"
             >
               {"// Realtime"}
             </Link>
-            <nav className="hidden sm:flex items-center gap-5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-              <Link href="/" className="text-foreground">
-                Projects
-              </Link>
-            </nav>
           </div>
 
           <div className="flex items-center gap-3">
@@ -49,9 +84,77 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-8">
-        {children}
-      </main>
+      <div className="flex flex-1">
+        {/* Desktop Side Navbar */}
+        <aside className="hidden w-60 shrink-0 border-r border-border bg-muted/20 md:flex md:flex-col md:justify-between">
+          <nav
+            aria-label="Sidebar Navigation"
+            className="space-y-1.5 p-4"
+          >
+            <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Workspace
+            </p>
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = isNavActive(pathname, item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                    active
+                      ? "bg-foreground text-background"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="border-t border-border p-4">
+            <p className="font-mono text-[11px] text-muted-foreground">
+              Engine: <span className="text-foreground">ws • v1</span>
+            </p>
+          </div>
+        </aside>
+
+        {/* Mobile Side Navbar Drawer */}
+        {mobileNavOpen ? (
+          <div className="fixed inset-0 top-16 z-40 bg-background/95 p-4 backdrop-blur-xs md:hidden">
+            <nav aria-label="Mobile Navigation" className="space-y-1.5">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = isNavActive(pathname, item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileNavOpen(false)}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors",
+                      active
+                        ? "bg-foreground text-background"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        ) : null}
+
+        {/* Main Content */}
+        <main className="min-w-0 flex-1 px-6 py-8">
+          <div className="mx-auto max-w-6xl">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }

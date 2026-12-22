@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/core/auth/authContext";
-import { AppsRegistry } from "@/features/apps";
+import { MockDashboard } from "@/features/dashboard";
 import { DashboardShell } from "@/shared/components/DashboardShell";
 import { DashboardSkeleton } from "@/shared/components/DashboardSkeleton";
 
@@ -23,7 +23,7 @@ export default function HomePage() {
 
   return (
     <DashboardShell>
-      <AppsRegistry />
+      <MockDashboard />
     </DashboardShell>
   );
 }
