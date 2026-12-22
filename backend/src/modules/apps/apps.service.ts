@@ -20,12 +20,13 @@ function generateAppSecret(): string {
 
 export type AppPublicInfo = Pick<
   App,
-  "id" | "name" | "isActive" | "createdAt" | "updatedAt"
+  "id" | "name" | "appKey" | "isActive" | "createdAt" | "updatedAt"
 >;
 
 const appPublicSelect = {
   id: true,
   name: true,
+  appKey: true,
   isActive: true,
   createdAt: true,
   updatedAt: true,

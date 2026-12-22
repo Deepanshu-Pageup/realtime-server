@@ -45,11 +45,12 @@ export const openApiSpec = {
         properties: {
           id: { type: "string", format: "uuid" },
           name: { type: "string", example: "chat-app" },
+          appKey: { type: "string", example: "pk_9f8a7b6c5d4e3f2a1b0c9d8e" },
           isActive: { type: "boolean", example: true },
           createdAt: { type: "string", format: "date-time" },
           updatedAt: { type: "string", format: "date-time" },
         },
-        required: ["id", "name", "isActive", "createdAt", "updatedAt"],
+        required: ["id", "name", "appKey", "isActive", "createdAt", "updatedAt"],
       },
       AppWithCredentials: {
         type: "object",
