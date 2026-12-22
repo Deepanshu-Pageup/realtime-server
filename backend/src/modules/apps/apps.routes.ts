@@ -5,6 +5,7 @@ import {
   deleteAppHandler,
   getAppByIdHandler,
   listAppsHandler,
+  rotateSecretHandler,
   toggleAppHandler,
 } from "./apps.controller.js";
 
@@ -16,4 +17,5 @@ appsRouter.post("/", createAppHandler);
 appsRouter.post("/list", listAppsHandler);
 appsRouter.get("/:id", getAppByIdHandler);
 appsRouter.patch("/:id/toggle", toggleAppHandler);
+appsRouter.post("/:id/rotate-secret", rotateSecretHandler);
 appsRouter.delete("/:id", deleteAppHandler);

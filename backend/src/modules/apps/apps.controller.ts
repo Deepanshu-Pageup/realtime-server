@@ -10,6 +10,7 @@ import {
   deleteAppRecord,
   getAppById,
   listApps,
+  rotateAppSecret,
   toggleAppStatus,
 } from "./apps.service.js";
 
@@ -73,5 +74,16 @@ export const deleteAppHandler: RequestHandler = async (req, res) => {
   res.status(200).json({
     ok: true,
     message: "Project deleted",
+  });
+};
+
+export const rotateSecretHandler: RequestHandler = async (req, res) => {
+  const userId = getOwnerId(req);
+  const { id } = appIdParamSchema.parse(req.params);
+  const app = await rotateAppSecret(id, userId);
+
+  res.status(200).json({
+    ok: true,
+    data: app,
   });
 };

@@ -397,6 +397,45 @@ export const openApiSpec = {
         },
       },
     },
+    [`${API_PREFIX}/apps/{id}/rotate-secret`]: {
+      post: {
+        tags: ["Apps"],
+        security: [{ bearerAuth: [] }],
+        summary: "Rotate appSecret without changing appKey",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Secret rotated and active sockets evicted",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    ok: { type: "boolean", example: true },
+                    data: { $ref: "#/components/schemas/AppWithCredentials" },
+                  },
+                },
+              },
+            },
+          },
+          "404": {
+            description: "Project not found",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ErrorResponse" },
+              },
+            },
+          },
+        },
+      },
+    },
     [`${API_PREFIX}/events`]: {
       post: {
         tags: ["Events"],

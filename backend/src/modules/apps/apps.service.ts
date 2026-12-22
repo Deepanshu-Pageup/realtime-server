@@ -31,13 +31,37 @@ const appPublicSelect = {
   updatedAt: true,
 } satisfies Prisma.AppSelect;
 
+const APP_NAME_REGEX = /^[a-zA-Z0-9 _.-]+$/;
+
+export function validateAppName(name: string): string {
+  const trimmed = name.trim();
+
+  if (trimmed.length === 0) {
+    throw AppError.badRequest("Project name is required");
+  }
+
+  if (trimmed.length > 100) {
+    throw AppError.badRequest("Project name must be at most 100 characters");
+  }
+
+  if (!APP_NAME_REGEX.test(trimmed)) {
+    throw AppError.badRequest(
+      "Project name may only contain letters, numbers, spaces, hyphens, underscores, and dots",
+    );
+  }
+
+  return trimmed;
+}
+
 export async function createAppRecord(
   input: CreateAppInput,
   userId: string,
 ): Promise<App> {
+  const name = validateAppName(input.name);
+
   return prisma.app.create({
     data: {
-      name: input.name,
+      name,
       appKey: generateAppKey(),
       appSecret: generateAppSecret(),
       userId,
@@ -143,4 +167,27 @@ export async function deleteAppRecord(id: string, userId: string): Promise<void>
   });
 
   channelManager.disconnectApp(existing.appKey, 4003, "App deleted");
+}
+
+export async function rotateAppSecret(
+  id: string,
+  userId: string,
+): Promise<App> {
+  const existing = await prisma.app.findFirst({
+    where: { id, userId, deletedAt: null },
+    select: { id: true, appKey: true },
+  });
+
+  if (!existing) {
+    throw AppError.notFound("Project not found");
+  }
+
+  const updated = await prisma.app.update({
+    where: { id },
+    data: { appSecret: generateAppSecret() },
+  });
+
+  channelManager.disconnectApp(existing.appKey, 4003, "App secret rotated");
+
+  return updated;
 }
