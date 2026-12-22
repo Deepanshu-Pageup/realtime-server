@@ -3,6 +3,13 @@
 import { Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { AppStatusFilter } from "../hooks/useAppsRegistry";
 import type { AppSortField, SortOrder } from "../types/apps.types";
@@ -46,6 +53,10 @@ export function AppsToolbar({
   onOpenCreate,
 }: AppsToolbarProps) {
   const currentSortValue = `${sortBy}:${sortOrder}`;
+  const currentSortLabel =
+    SORT_OPTIONS.find(
+      (opt) => opt.field === sortBy && opt.order === sortOrder,
+    )?.label ?? "Newest";
 
   return (
     <div className="flex flex-col gap-4 border-b border-border pb-6 lg:flex-row lg:items-center lg:justify-between">
@@ -79,27 +90,37 @@ export function AppsToolbar({
           ))}
         </div>
 
-        <select
-          aria-label="Sort projects"
+        <Select
           value={currentSortValue}
-          onChange={(e) => {
-            const [field, order] = e.target.value.split(":") as [
+          onValueChange={(value) => {
+            if (!value) {
+              return;
+            }
+            const [field, order] = value.split(":") as [
               AppSortField,
               SortOrder,
             ];
             onSortChange(field, order);
           }}
-          className="h-10 rounded-full border border-border bg-background px-4 text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring"
         >
-          {SORT_OPTIONS.map((opt) => (
-            <option
-              key={`${opt.field}:${opt.order}`}
-              value={`${opt.field}:${opt.order}`}
-            >
-              Sort: {opt.label}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            aria-label="Sort projects"
+            className="h-10 w-[160px] rounded-full bg-background px-4 text-xs font-medium"
+          >
+            <SelectValue>Sort: {currentSortLabel}</SelectValue>
+          </SelectTrigger>
+          <SelectContent align="start">
+            {SORT_OPTIONS.map((opt) => (
+              <SelectItem
+                key={`${opt.field}:${opt.order}`}
+                value={`${opt.field}:${opt.order}`}
+                className="text-xs"
+              >
+                Sort: {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <Button
