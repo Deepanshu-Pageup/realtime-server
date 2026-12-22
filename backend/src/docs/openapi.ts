@@ -170,8 +170,17 @@ export const openApiSpec = {
           },
         },
         responses: {
-          "200": { description: "Authenticated user and JWT token" },
+          "200": { description: "Authenticated user (sets HttpOnly cookie)" },
           "401": { description: "Invalid email or password" },
+        },
+      },
+    },
+    [`${API_PREFIX}/auth/logout`]: {
+      post: {
+        tags: ["Auth"],
+        summary: "Clear auth HttpOnly cookie",
+        responses: {
+          "200": { description: "Logged out" },
         },
       },
     },

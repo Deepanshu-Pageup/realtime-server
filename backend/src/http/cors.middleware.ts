@@ -15,17 +15,24 @@ const allowedOrigins =
       );
 
 /**
- * Zero-dependency CORS middleware that handles OPTIONS preflight requests directly
- * (avoiding Express v5 wildcard route syntax issues) and allows auth/app headers.
+ * Zero-dependency CORS middleware with credentials support for HttpOnly cookies.
+ * Handles OPTIONS preflight directly (avoiding Express v5 wildcard syntax issues).
  */
 export const corsMiddleware: RequestHandler = (req, res, next) => {
   const requestOrigin = req.header("origin");
 
   if (allowedOrigins === null) {
-    res.setHeader("Access-Control-Allow-Origin", "*");
+    if (requestOrigin) {
+      res.setHeader("Access-Control-Allow-Origin", requestOrigin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Credentials", "true");
+    } else {
+      res.setHeader("Access-Control-Allow-Origin", "*");
+    }
   } else if (requestOrigin && allowedOrigins.has(requestOrigin)) {
     res.setHeader("Access-Control-Allow-Origin", requestOrigin);
     res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Credentials", "true");
   }
 
   res.setHeader("Access-Control-Allow-Methods", ALLOWED_METHODS);

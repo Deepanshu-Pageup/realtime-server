@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import { AppError } from "../core/appError.js";
+import { AUTH_COOKIE_NAME, parseCookies } from "./cookies.js";
 import { verifyJwt } from "./jwt.js";
 
 export interface AuthenticatedUser {
@@ -16,14 +17,18 @@ declare global {
 }
 
 export const requireAuth: RequestHandler = (req, _res, next) => {
-  const authHeader = req.header("authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    throw AppError.unauthorized("Missing or invalid Authorization header");
+  const cookies = parseCookies(req.header("cookie"));
+  let token = cookies[AUTH_COOKIE_NAME];
+
+  if (!token) {
+    const authHeader = req.header("authorization");
+    if (authHeader?.startsWith("Bearer ")) {
+      token = authHeader.slice("Bearer ".length).trim();
+    }
   }
 
-  const token = authHeader.slice("Bearer ".length).trim();
   if (!token) {
-    throw AppError.unauthorized("Missing authentication token");
+    throw AppError.unauthorized("Authentication required");
   }
 
   const payload = verifyJwt(token);
