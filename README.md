@@ -1,6 +1,6 @@
 # Realtime Server
 
-A self-hosted, multi-tenant, Pusher-like real-time WebSocket platform. Create tenant projects on the Next.js dashboard to receive `appKey` (`pk_*`) and `appSecret` (`sk_*`) credentials, drop the zero-dependency `sdk/websocket.ts` client into any frontend, and broadcast events via HTTP.
+A self-hosted, multi-tenant, Pusher-like real-time WebSocket platform. Create tenant projects on the Next.js dashboard to receive `appKey` (`pk_*`) and `appSecret` (`sk_*`) credentials, install the zero-dependency `@realtime-server/realtime-client` package in any frontend, and broadcast events via HTTP.
 
 ---
 
@@ -10,8 +10,8 @@ A self-hosted, multi-tenant, Pusher-like real-time WebSocket platform. Create te
 realtime-server/
 ├── backend/              # Express 5 + ws + Prisma 7 (MySQL) server
 ├── frontend/             # Next.js (App Router) + Tailwind CSS + shadcn/ui dashboard
-├── sdk/
-│   └── websocket.ts      # Zero-dependency TypeScript browser client SDK
+├── sdk/                  # Browser client, published as @realtime-server/realtime-client
+│   └── websocket.ts      # Client source (zero dependencies)
 └── docs/
     ├── ai/               # AI agent onboarding & verification guide
     └── system/           # Architecture (SYSTEM_WORKFLOW.md) & roadmap (ROADMAP.md)
@@ -110,12 +110,16 @@ Open `http://localhost:3000` in your browser:
 
 Once the server is running and you've created a project in the dashboard (`http://localhost:3000`), use your `appKey` (`pk_*`) and `appSecret` (`sk_*`) in your own app:
 
-### 1. Frontend (`sdk/websocket.ts`)
+### Install the client
 
-Copy [sdk/websocket.ts](sdk/websocket.ts) into any TypeScript/React/Next.js frontend (zero external dependencies):
+```bash
+npm install @realtime-server/realtime-client
+```
+
+Then connect from the browser. In React or Next.js, create the client inside `useEffect`:
 
 ```ts
-import { RealtimeClient } from "./websocket";
+import { RealtimeClient } from "@realtime-server/realtime-client";
 
 const client = new RealtimeClient("ws://localhost:3001/ws", "pk_your_app_key", {
   authEndpoint: "/api/realtime/auth", // required only for `private-*` channels
@@ -132,6 +136,8 @@ unbind();
 channel.unsubscribe();
 client.disconnect();
 ```
+
+The [client README](sdk/README.md) has the full API. The dashboard's **Docs** page (`http://localhost:3000/docs`) adds framework examples, private channels, production setup and troubleshooting.
 
 ---
 
@@ -193,6 +199,7 @@ res.json({ auth });
 
 ## Documentation
 
+- [Client SDK Guide](sdk/README.md)
 - [System Architecture & Wire Protocol](docs/system/SYSTEM_WORKFLOW.md)
 - [Implementation Roadmap](docs/system/ROADMAP.md)
 - [AI Agent Execution Guide](docs/ai/AGENT_GUIDE.md)
