@@ -9,7 +9,11 @@ import {
   type RealtimeClient,
   type WireFrameLog,
 } from "@/core/realtime/realtimeClient";
-import type { DevToolsLogDirection, DevToolsLogEntry } from "../types/console.types";
+import type {
+  ChannelStatus,
+  DevToolsLogDirection,
+  DevToolsLogEntry,
+} from "../types/console.types";
 
 const MAX_LOG_ENTRIES = 30;
 
@@ -64,6 +68,9 @@ export function useLiveConsole(
   const [subscribedChannels, setSubscribedChannels] = useState<string[]>([]);
   const [logs, setLogs] = useState<DevToolsLogEntry[]>([]);
   const [wsError, setWsError] = useState<string | null>(null);
+  const [channelStatus, setChannelStatus] = useState<
+    Record<string, ChannelStatus>
+  >({});
 
   const appendLog = useCallback((entry: Omit<DevToolsLogEntry, "id" | "marked">) => {
     // Not crypto.randomUUID(): browsers only expose it on HTTPS or localhost.
@@ -86,6 +93,9 @@ export function useLiveConsole(
     const client = createRealtimeClient(appKey, {
       autoConnect: true,
       reconnect: true,
+      // The console signs private channels for the project owner.
+      authEndpoint: `${env.apiUrl}/apps/${encodeURIComponent(appId)}/channel-auth`,
+      authCredentials: "include",
     });
     clientRef.current = client;
 
@@ -94,6 +104,9 @@ export function useLiveConsole(
       setSocketId(client.getSocketId());
       if (nextState === "connected") {
         setWsError(null);
+      } else {
+        // Every channel has to be joined again on the next connection.
+        setChannelStatus({});
       }
 
       appendLog({
@@ -110,6 +123,9 @@ export function useLiveConsole(
 
     const offFrame = client.onFrame((frame: WireFrameLog) => {
       const channel = extractChannel(frame.payload);
+      if (channel !== undefined && frame.type === "subscription_succeeded") {
+        setChannelStatus((prev) => ({ ...prev, [channel]: "joined" }));
+      }
       appendLog({
         direction: frame.direction,
         type: frame.type,
@@ -121,6 +137,7 @@ export function useLiveConsole(
     });
 
     const offSubError = client.onSubscriptionError((channel, error) => {
+      setChannelStatus((prev) => ({ ...prev, [channel]: "refused" }));
       setWsError(`Subscription error on "${channel}": ${error}`);
     });
 
@@ -183,6 +200,11 @@ export function useLiveConsole(
 
     channel.unsubscribe();
     channelsRef.current.delete(channelName);
+    setChannelStatus((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).filter(([name]) => name !== channelName),
+      ),
+    );
     setSubscribedChannels(Array.from(channelsRef.current.keys()));
   }, []);
 
@@ -231,6 +253,7 @@ export function useLiveConsole(
     connectionState,
     socketId,
     subscribedChannels,
+    channelStatus,
     logs,
     wsError,
     subscribeChannel,

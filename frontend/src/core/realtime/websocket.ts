@@ -27,6 +27,8 @@ export type WireFrameListener = (entry: WireFrameLog) => void;
 export interface RealtimeClientOptions {
   authEndpoint?: string;
   authHeaders?: Record<string, string>;
+  /** Set to "include" when authEndpoint is on another origin and uses cookies. */
+  authCredentials?: RequestCredentials;
   autoConnect?: boolean;
   reconnect?: boolean;
   minReconnectDelayMs?: number;
@@ -72,6 +74,7 @@ export class RealtimeClient {
   private readonly appKey: string;
   private readonly authEndpoint: string | undefined;
   private readonly authHeaders: Record<string, string> | undefined;
+  private readonly authCredentials: RequestCredentials;
   private readonly shouldReconnect: boolean;
   private readonly minReconnectDelayMs: number;
   private readonly maxReconnectDelayMs: number;
@@ -104,6 +107,7 @@ export class RealtimeClient {
     this.appKey = appKey;
     this.authEndpoint = options.authEndpoint;
     this.authHeaders = options.authHeaders;
+    this.authCredentials = options.authCredentials ?? "same-origin";
     this.shouldReconnect = options.reconnect ?? true;
     this.minReconnectDelayMs = options.minReconnectDelayMs ?? 1000;
     this.maxReconnectDelayMs = options.maxReconnectDelayMs ?? 30_000;
@@ -444,6 +448,7 @@ export class RealtimeClient {
 
     const response = await fetch(this.authEndpoint, {
       method: "POST",
+      credentials: this.authCredentials,
       headers: {
         "Content-Type": "application/json",
         ...this.authHeaders,

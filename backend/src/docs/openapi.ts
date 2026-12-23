@@ -408,6 +408,52 @@ export const openApiSpec = {
         },
       },
     },
+    [`${API_PREFIX}/apps/{id}/channel-auth`]: {
+      post: {
+        tags: ["Apps"],
+        security: [{ bearerAuth: [] }],
+        summary: "Sign a private channel for the dashboard console",
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["socketId", "channel"],
+                properties: {
+                  socketId: { type: "string" },
+                  channel: { type: "string", example: "private-user-42" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Signature",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    ok: { type: "boolean", example: true },
+                    auth: { type: "string" },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
     [`${API_PREFIX}/apps/{id}/rotate-secret`]: {
       post: {
         tags: ["Apps"],

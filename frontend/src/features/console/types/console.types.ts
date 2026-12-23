@@ -2,6 +2,9 @@ export type DevToolsLogDirection = "sent" | "received" | "system";
 
 export type DevToolsLogFilter = "all" | "sent" | "received" | "marked";
 
+/** A channel with no status yet is still joining. */
+export type ChannelStatus = "joined" | "refused";
+
 export interface DevToolsLogEntry {
   id: string;
   direction: DevToolsLogDirection;

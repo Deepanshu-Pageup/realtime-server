@@ -20,5 +20,14 @@ export const listAppsSchema = paginationQuerySchema.extend({
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
+export const channelAuthSchema = z.object({
+  socketId: z.string().min(1).max(100),
+  channel: z
+    .string()
+    .max(100)
+    .regex(/^private-[a-zA-Z0-9_\-=@,.;]+$/, "Not a private channel name"),
+});
+
+export type ChannelAuthInput = z.infer<typeof channelAuthSchema>;
 export type CreateAppInput = z.infer<typeof createAppSchema>;
 export type ListAppsInput = z.infer<typeof listAppsSchema>;

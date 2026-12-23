@@ -3,10 +3,12 @@ import { AppError } from "../../core/appError.js";
 import { channelManager } from "../../core/channelManager.js";
 import {
   appIdParamSchema,
+  channelAuthSchema,
   createAppSchema,
   listAppsSchema,
 } from "./apps.schema.js";
 import {
+  authorizeChannel,
   createAppRecord,
   deleteAppRecord,
   getAppById,
@@ -87,6 +89,19 @@ export const rotateSecretHandler: RequestHandler = async (req, res) => {
     ok: true,
     data: app,
   });
+};
+
+/**
+ * Lets the signed-in owner join their own private channels from the dashboard
+ * console. `auth` is top level because that is the shape the client SDK reads.
+ */
+export const authorizeChannelHandler: RequestHandler = async (req, res) => {
+  const userId = getOwnerId(req);
+  const { id } = appIdParamSchema.parse(req.params);
+  const input = channelAuthSchema.parse(req.body);
+  const auth = await authorizeChannel(id, userId, input);
+
+  res.status(200).json({ ok: true, auth });
 };
 
 export const streamAppLogsHandler: RequestHandler = async (req, res) => {

@@ -2,13 +2,18 @@ import crypto from "node:crypto";
 import type { App, Prisma } from "../../../generated/prisma/client.js";
 import { prisma } from "../../config/prisma.js";
 import { AppError } from "../../core/appError.js";
+import { signPrivateChannel } from "../../core/auth.server.js";
 import { channelManager } from "../../core/channelManager.js";
 import {
   buildPaginationMeta,
   getPaginationOffset,
   type PaginatedResult,
 } from "../../core/pagination.js";
-import type { CreateAppInput, ListAppsInput } from "./apps.schema.js";
+import type {
+  ChannelAuthInput,
+  CreateAppInput,
+  ListAppsInput,
+} from "./apps.schema.js";
 
 function generateAppKey(): string {
   return `pk_${crypto.randomBytes(12).toString("hex")}`;
@@ -124,6 +129,27 @@ export async function getAppById(
   }
 
   return app;
+}
+
+export async function authorizeChannel(
+  id: string,
+  userId: string,
+  { socketId, channel }: ChannelAuthInput,
+): Promise<string> {
+  const app = await prisma.app.findFirst({
+    where: { id, userId, deletedAt: null },
+    select: { appSecret: true, isActive: true },
+  });
+
+  if (!app) {
+    throw AppError.notFound("Project not found");
+  }
+
+  if (!app.isActive) {
+    throw AppError.badRequest("Project is disabled");
+  }
+
+  return signPrivateChannel(app.appSecret, socketId, channel);
 }
 
 export async function toggleAppStatus(

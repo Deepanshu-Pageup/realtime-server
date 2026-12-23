@@ -7,6 +7,7 @@ import {
   Check,
   Copy,
   Loader2,
+  Lock,
   Radio,
   RefreshCw,
   Send,
@@ -25,6 +26,9 @@ import {
 } from "../services/console.schema";
 import { consoleService } from "../services/console.service";
 import { DevToolsLogPanel } from "./DevToolsLogPanel";
+import { PrivateChannelGuide } from "./PrivateChannelGuide";
+
+const PRIVATE_PREFIX = "private-";
 
 interface LiveConsoleProps {
   app: AppPublicInfo;
@@ -36,6 +40,7 @@ export function LiveConsole({ app }: LiveConsoleProps) {
     connectionState,
     socketId,
     subscribedChannels,
+    channelStatus,
     logs,
     wsError,
     subscribeChannel,
@@ -49,6 +54,7 @@ export function LiveConsole({ app }: LiveConsoleProps) {
   // Subscribe form state
   const [channelInput, setChannelInput] = useState("chat-room-1");
   const [subscribeError, setSubscribeError] = useState<string | null>(null);
+  const [isPrivate, setIsPrivate] = useState(false);
 
   // Publish test event state
   const [appSecret, setAppSecret] = useState("");
@@ -64,7 +70,13 @@ export function LiveConsole({ app }: LiveConsoleProps) {
     e.preventDefault();
     setSubscribeError(null);
 
-    const parsed = subscribeChannelSchema.safeParse({ channel: channelInput });
+    const name = channelInput.trim();
+    const channel =
+      isPrivate && name && !name.startsWith(PRIVATE_PREFIX)
+        ? `${PRIVATE_PREFIX}${name}`
+        : name;
+
+    const parsed = subscribeChannelSchema.safeParse({ channel });
     if (!parsed.success) {
       setSubscribeError(
         parsed.error.flatten().fieldErrors.channel?.[0] ?? "Invalid channel",
@@ -129,6 +141,12 @@ export function LiveConsole({ app }: LiveConsoleProps) {
     } finally {
       setIsPublishing(false);
     }
+  }
+
+  function choosePrivate(next: boolean) {
+    setIsPrivate(next);
+    setSubscribeError(null);
+    setChannelInput(next ? "user-42" : "chat-room-1");
   }
 
   const stateDotClass =
@@ -230,24 +248,52 @@ export function LiveConsole({ app }: LiveConsoleProps) {
               Channel Subscriptions
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Subscribe to public channels (e.g.{" "}
-              <span className="font-mono">chat-room-1</span>) to inspect live
-              incoming frames.
+              {isPrivate
+                ? "Only approved users can listen. Type a name and subscribe: the console approves you, so there is nothing to set up here."
+                : "Anyone with your app key can listen. Type a name and subscribe."}{" "}
+              You don&apos;t create channels first.
             </p>
+
+            <div
+              role="group"
+              aria-label="Channel type"
+              className="mt-3 inline-flex rounded-full border border-border p-0.5"
+            >
+              {[false, true].map((value) => (
+                <button
+                  key={String(value)}
+                  type="button"
+                  aria-pressed={isPrivate === value}
+                  onClick={() => choosePrivate(value)}
+                  className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+                >
+                  {value ? <Lock className="h-3 w-3" /> : null}
+                  {value ? "Private" : "Public"}
+                </button>
+              ))}
+            </div>
 
             <form
               onSubmit={handleSubscribe}
               className="mt-4 flex flex-wrap gap-2"
               noValidate
             >
-              <Input
-                type="text"
-                value={channelInput}
-                onChange={(e) => setChannelInput(e.target.value)}
-                placeholder="Channel name..."
-                disabled={!app.isActive}
-                className="h-10 flex-1 rounded-full bg-background px-4 text-sm"
-              />
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                {isPrivate ? (
+                  <span className="shrink-0 font-mono text-sm text-muted-foreground">
+                    {PRIVATE_PREFIX}
+                  </span>
+                ) : null}
+                <Input
+                  type="text"
+                  aria-label="Channel name"
+                  value={channelInput}
+                  onChange={(e) => setChannelInput(e.target.value)}
+                  placeholder="Channel name..."
+                  disabled={!app.isActive}
+                  className="h-10 flex-1 rounded-full bg-background px-4 text-sm"
+                />
+              </div>
               <Button
                 type="submit"
                 disabled={!app.isActive}
@@ -273,7 +319,21 @@ export function LiveConsole({ app }: LiveConsoleProps) {
                     key={ch}
                     className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1 font-mono text-xs"
                   >
+                    {ch.startsWith(PRIVATE_PREFIX) ? (
+                      <Lock className="h-3 w-3" aria-hidden />
+                    ) : null}
                     <span>{ch}</span>
+                    <span
+                      className={
+                        channelStatus[ch] === "joined"
+                          ? "font-sans text-emerald-600 dark:text-emerald-400"
+                          : channelStatus[ch] === "refused"
+                            ? "font-sans text-destructive"
+                            : "font-sans text-muted-foreground"
+                      }
+                    >
+                      {channelStatus[ch] ?? "joining…"}
+                    </span>
                     <button
                       type="button"
                       onClick={() => unsubscribeChannel(ch)}
@@ -287,6 +347,8 @@ export function LiveConsole({ app }: LiveConsoleProps) {
               )}
             </div>
           </section>
+
+          <PrivateChannelGuide appKey={app.appKey} />
 
           <DevToolsLogPanel
             logs={logs}

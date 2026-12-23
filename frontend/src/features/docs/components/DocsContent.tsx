@@ -235,6 +235,11 @@ export function DocsContent() {
               secret, and the realtime server lets the user in. The client makes
               the request for you.
             </DocsText>
+            <DocsText>
+              Want to see it first? On your project page, switch Channel
+              Subscriptions to <strong>Private</strong> and subscribe. No code
+              needed.
+            </DocsText>
 
             <DocsHeading>Step 1. Give your backend the app secret</DocsHeading>
             <CodeBlock filename=".env (.env.local in Next.js)" code={backendEnvSample(env)} />
