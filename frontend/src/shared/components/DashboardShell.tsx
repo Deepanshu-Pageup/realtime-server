@@ -85,8 +85,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       </header>
 
       <div className="flex flex-1">
-        {/* Desktop Side Navbar */}
-        <aside className="hidden w-60 shrink-0 border-r border-border bg-muted/20 md:flex md:flex-col md:justify-between">
+        {/* Desktop Side Navbar: pinned below the 65px header (h-16 + 1px border) */}
+        <aside className="sticky top-[65px] hidden h-[calc(100vh-65px)] w-60 shrink-0 self-start overflow-y-auto border-r border-border bg-muted/20 md:flex md:flex-col md:justify-between">
           <nav
             aria-label="Sidebar Navigation"
             className="space-y-1.5 p-4"
