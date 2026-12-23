@@ -27,7 +27,6 @@ interface DevToolsLogPanelProps {
   logs: DevToolsLogEntry[];
   onToggleMark: (id: string) => void;
   onClear: (keepMarked?: boolean) => void;
-  onTrimOld: () => void;
 }
 
 function formatTimeMs(iso: string): string {
@@ -53,7 +52,6 @@ export function DevToolsLogPanel({
   logs,
   onToggleMark,
   onClear,
-  onTrimOld,
 }: DevToolsLogPanelProps) {
   const { copiedKey, copy } = useCopyToClipboard();
   const [filter, setFilter] = useState<DevToolsLogFilter>("all");
@@ -144,17 +142,6 @@ export function DevToolsLogPanel({
               <Download className="mr-1.5 h-3.5 w-3.5" />
               Export
             </Button>
-            {logs.length > 10 ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onTrimOld}
-                className="h-8 rounded-full px-3 text-xs"
-              >
-                Clear Old
-              </Button>
-            ) : null}
             {markedCount > 0 ? (
               <Button
                 type="button"

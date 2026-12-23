@@ -42,7 +42,6 @@ export function LiveConsole({ app }: LiveConsoleProps) {
     unsubscribeChannel,
     toggleMarkLog,
     clearLogs,
-    trimBottomLogs,
     logHttpPublish,
     reconnect,
   } = useLiveConsole(app.appKey, app.isActive);
@@ -223,9 +222,9 @@ export function LiveConsole({ app }: LiveConsoleProps) {
       ) : null}
 
       {/* Main 2-Column Console */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         {/* Left: Channel Subscriptions + Live Feed */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <section className="rounded-xl border border-border bg-card p-5">
             <h2 className="text-sm font-semibold tracking-tight">
               Channel Subscriptions
@@ -293,7 +292,6 @@ export function LiveConsole({ app }: LiveConsoleProps) {
             logs={logs}
             onToggleMark={toggleMarkLog}
             onClear={clearLogs}
-            onTrimOld={() => trimBottomLogs(10)}
           />
         </div>
 

@@ -10,7 +10,7 @@ import {
 } from "@/core/realtime/realtimeClient";
 import type { DevToolsLogEntry } from "../types/console.types";
 
-const MAX_LOG_ENTRIES = 50;
+const MAX_LOG_ENTRIES = 30;
 
 function trimOldLogs(entries: DevToolsLogEntry[], maxTotal: number): DevToolsLogEntry[] {
   if (entries.length <= maxTotal) {
@@ -165,10 +165,6 @@ export function useLiveConsole(appKey: string, isActive: boolean) {
     setLogs([]);
   }, []);
 
-  const trimBottomLogs = useCallback((keepLatest = 10) => {
-    setLogs((prev) => trimOldLogs(prev, keepLatest));
-  }, []);
-
   const logHttpPublish = useCallback(
     (channel: string, event: string, data: unknown, delivered: number) => {
       const payload = { channel, event, data, delivered };
@@ -204,7 +200,6 @@ export function useLiveConsole(appKey: string, isActive: boolean) {
     unsubscribeChannel,
     toggleMarkLog,
     clearLogs,
-    trimBottomLogs,
     logHttpPublish,
     reconnect,
   };
