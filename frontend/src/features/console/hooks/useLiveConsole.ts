@@ -55,6 +55,7 @@ export function useLiveConsole(
 ) {
   const clientRef = useRef<RealtimeClient | null>(null);
   const channelsRef = useRef<Map<string, RealtimeChannel>>(new Map());
+  const nextLogIdRef = useRef(0);
 
   const [connectionState, setConnectionState] = useState<ConnectionState>(
     isActive ? "connecting" : "disconnected",
@@ -65,9 +66,11 @@ export function useLiveConsole(
   const [wsError, setWsError] = useState<string | null>(null);
 
   const appendLog = useCallback((entry: Omit<DevToolsLogEntry, "id" | "marked">) => {
+    // Not crypto.randomUUID(): browsers only expose it on HTTPS or localhost.
+    nextLogIdRef.current += 1;
     const record: DevToolsLogEntry = {
       ...entry,
-      id: crypto.randomUUID(),
+      id: `log-${nextLogIdRef.current}`,
       marked: false,
     };
     setLogs((prev) => trimOldLogs([record, ...prev], MAX_LOG_ENTRIES));

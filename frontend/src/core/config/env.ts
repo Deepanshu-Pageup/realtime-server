@@ -19,6 +19,29 @@ export interface Env {
   readonly wsUrl: string;
 }
 
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
+/**
+ * When the dashboard is opened by LAN IP (e.g. from a phone), a configured
+ * `localhost` URL would point at the visitor's own device, and the login cookie
+ * would be cross-site. Use the host the page was opened with instead.
+ * Non-loopback (production) URLs are returned unchanged.
+ */
+function resolveLoopbackHost(configuredUrl: string): string {
+  if (typeof window === "undefined") {
+    return configuredUrl;
+  }
+
+  const url = new URL(configuredUrl);
+  const pageHost = window.location.hostname;
+  if (!LOOPBACK_HOSTS.has(url.hostname) || pageHost === url.hostname) {
+    return configuredUrl;
+  }
+
+  url.hostname = pageHost;
+  return url.toString();
+}
+
 function loadEnv(): Env {
   // Explicit property access is required so Next.js can inline NEXT_PUBLIC_* vars at build time.
   const parsed = envSchema.safeParse({
@@ -33,8 +56,8 @@ function loadEnv(): Env {
   }
 
   return Object.freeze({
-    apiUrl: parsed.data.NEXT_PUBLIC_API_URL,
-    wsUrl: parsed.data.NEXT_PUBLIC_WS_URL,
+    apiUrl: resolveLoopbackHost(parsed.data.NEXT_PUBLIC_API_URL),
+    wsUrl: resolveLoopbackHost(parsed.data.NEXT_PUBLIC_WS_URL),
   });
 }
 
