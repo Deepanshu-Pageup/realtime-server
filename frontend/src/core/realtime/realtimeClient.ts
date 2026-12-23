@@ -9,6 +9,7 @@ export type {
   RealtimeChannel,
   RealtimeClient,
   RealtimeClientOptions,
+  WireFrameLog,
 } from "./websocket";
 
 export function createRealtimeClient(

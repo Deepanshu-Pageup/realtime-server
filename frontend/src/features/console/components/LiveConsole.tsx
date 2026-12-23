@@ -10,7 +10,6 @@ import {
   Radio,
   RefreshCw,
   Send,
-  Trash2,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +24,7 @@ import {
   subscribeChannelSchema,
 } from "../services/console.schema";
 import { consoleService } from "../services/console.service";
+import { DevToolsLogPanel } from "./DevToolsLogPanel";
 
 interface LiveConsoleProps {
   app: AppPublicInfo;
@@ -36,11 +36,14 @@ export function LiveConsole({ app }: LiveConsoleProps) {
     connectionState,
     socketId,
     subscribedChannels,
-    events,
+    logs,
     wsError,
     subscribeChannel,
     unsubscribeChannel,
-    clearEvents,
+    toggleMarkLog,
+    clearLogs,
+    trimBottomLogs,
+    logHttpPublish,
     reconnect,
   } = useLiveConsole(app.appKey, app.isActive);
 
@@ -119,6 +122,7 @@ export function LiveConsole({ app }: LiveConsoleProps) {
       setPublishSuccess(
         `Delivered "${res.event}" on "${res.channel}" to ${res.delivered} subscriber${res.delivered === 1 ? "" : "s"}.`,
       );
+      logHttpPublish(res.channel, res.event, parsedData, res.delivered);
     } catch (err) {
       setPublishError(
         err instanceof ApiError ? err.message : "Failed to publish event",
@@ -285,59 +289,12 @@ export function LiveConsole({ app }: LiveConsoleProps) {
             </div>
           </section>
 
-          <section className="rounded-xl border border-border bg-card">
-            <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-              <div>
-                <h2 className="text-sm font-semibold tracking-tight">
-                  Live Event Stream
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  {events.length} frame{events.length === 1 ? "" : "s"} received
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={clearEvents}
-                disabled={events.length === 0}
-                className="h-8 rounded-full px-3 text-xs"
-              >
-                <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                Clear
-              </Button>
-            </div>
-
-            <div className="max-h-[420px] divide-y divide-border overflow-y-auto">
-              {events.length === 0 ? (
-                <div className="px-5 py-12 text-center text-xs text-muted-foreground">
-                  Subscribe to a channel and send a test event to see frames
-                  appear here in real time.
-                </div>
-              ) : (
-                events.map((item) => (
-                  <div key={item.id} className="space-y-2 px-5 py-3.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 font-mono">
-                        <span className="rounded-full bg-[#5C8EA8]/15 px-2.5 py-0.5 text-[#5C8EA8] font-medium">
-                          {item.channel}
-                        </span>
-                        <span className="font-semibold text-foreground">
-                          {item.event}
-                        </span>
-                      </div>
-                      <span className="font-mono text-[11px] text-muted-foreground">
-                        {new Date(item.receivedAt).toLocaleTimeString()}
-                      </span>
-                    </div>
-                    <pre className="overflow-x-auto rounded-lg border border-border bg-muted/30 p-3 font-mono text-xs">
-                      {JSON.stringify(item.data, null, 2)}
-                    </pre>
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
+          <DevToolsLogPanel
+            logs={logs}
+            onToggleMark={toggleMarkLog}
+            onClear={clearLogs}
+            onTrimOld={() => trimBottomLogs(10)}
+          />
         </div>
 
         {/* Right: Send Test Event Form */}

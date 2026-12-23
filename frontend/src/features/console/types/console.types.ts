@@ -1,9 +1,16 @@
-export interface LiveEventLogEntry {
+export type DevToolsLogDirection = "sent" | "received" | "system";
+
+export type DevToolsLogFilter = "all" | "sent" | "received" | "marked";
+
+export interface DevToolsLogEntry {
   id: string;
-  channel: string;
-  event: string;
-  data: unknown;
-  receivedAt: string;
+  direction: DevToolsLogDirection;
+  type: string;
+  channel?: string;
+  payload: unknown;
+  sizeBytes: number;
+  timestamp: string;
+  marked: boolean;
 }
 
 export interface PublishEventPayload {

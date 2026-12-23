@@ -14,6 +14,16 @@ export type SubscriptionErrorListener = (
   error: string,
 ) => void;
 
+export interface WireFrameLog {
+  direction: "sent" | "received";
+  type: string;
+  payload: unknown;
+  sizeBytes: number;
+  timestamp: string;
+}
+
+export type WireFrameListener = (entry: WireFrameLog) => void;
+
 export interface RealtimeClientOptions {
   authEndpoint?: string;
   authHeaders?: Record<string, string>;
@@ -83,6 +93,7 @@ export class RealtimeClient {
   private readonly stateListeners = new Set<StateChangeListener>();
   private readonly subscriptionErrorListeners =
     new Set<SubscriptionErrorListener>();
+  private readonly frameListeners = new Set<WireFrameListener>();
 
   constructor(
     url: string,
@@ -122,6 +133,13 @@ export class RealtimeClient {
     this.subscriptionErrorListeners.add(listener);
     return () => {
       this.subscriptionErrorListeners.delete(listener);
+    };
+  }
+
+  onFrame(listener: WireFrameListener): () => void {
+    this.frameListeners.add(listener);
+    return () => {
+      this.frameListeners.delete(listener);
     };
   }
 
@@ -274,9 +292,34 @@ export class RealtimeClient {
     }
   }
 
+  private emitFrame(
+    direction: "sent" | "received",
+    type: string,
+    payload: unknown,
+    rawSizeBytes: number,
+  ): void {
+    if (this.frameListeners.size === 0) {
+      return;
+    }
+
+    const entry: WireFrameLog = {
+      direction,
+      type,
+      payload,
+      sizeBytes: rawSizeBytes,
+      timestamp: new Date().toISOString(),
+    };
+
+    for (const listener of this.frameListeners) {
+      listener(entry);
+    }
+  }
+
   private sendFrame(frame: ClientFrame): void {
     if (this.ws && this.ws.readyState === WS_OPEN) {
-      this.ws.send(JSON.stringify(frame));
+      const serialized = JSON.stringify(frame);
+      this.ws.send(serialized);
+      this.emitFrame("sent", frame.type, frame, serialized.length);
     }
   }
 
@@ -291,6 +334,8 @@ export class RealtimeClient {
     } catch {
       return;
     }
+
+    this.emitFrame("received", frame.type, frame, rawData.length);
 
     switch (frame.type) {
       case "connection_established": {
