@@ -44,7 +44,7 @@ export function LiveConsole({ app }: LiveConsoleProps) {
     clearLogs,
     logHttpPublish,
     reconnect,
-  } = useLiveConsole(app.appKey, app.isActive);
+  } = useLiveConsole(app.id, app.appKey, app.isActive);
 
   // Subscribe form state
   const [channelInput, setChannelInput] = useState("chat-room-1");

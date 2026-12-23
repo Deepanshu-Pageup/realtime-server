@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { env } from "@/core/config/env";
 import {
   createRealtimeClient,
   type ConnectionState,
@@ -8,7 +9,7 @@ import {
   type RealtimeClient,
   type WireFrameLog,
 } from "@/core/realtime/realtimeClient";
-import type { DevToolsLogEntry } from "../types/console.types";
+import type { DevToolsLogDirection, DevToolsLogEntry } from "../types/console.types";
 
 const MAX_LOG_ENTRIES = 30;
 
@@ -47,7 +48,11 @@ function extractChannel(payload: unknown): string | undefined {
   return undefined;
 }
 
-export function useLiveConsole(appKey: string, isActive: boolean) {
+export function useLiveConsole(
+  appId: string,
+  appKey: string,
+  isActive: boolean,
+) {
   const clientRef = useRef<RealtimeClient | null>(null);
   const channelsRef = useRef<Map<string, RealtimeChannel>>(new Map());
 
@@ -116,15 +121,44 @@ export function useLiveConsole(appKey: string, isActive: boolean) {
       setWsError(`Subscription error on "${channel}": ${error}`);
     });
 
+    const eventSource = new EventSource(
+      `${env.apiUrl}/apps/${encodeURIComponent(appId)}/logs/stream`,
+      { withCredentials: true },
+    );
+
+    eventSource.onmessage = (message) => {
+      try {
+        const event = JSON.parse(message.data as string) as {
+          direction: DevToolsLogDirection;
+          type: string;
+          channel?: string;
+          payload: unknown;
+          timestamp: string;
+        };
+        const serialized = JSON.stringify(event.payload);
+        appendLog({
+          direction: event.direction,
+          type: event.type,
+          ...(event.channel !== undefined ? { channel: event.channel } : {}),
+          payload: event.payload,
+          sizeBytes: serialized.length,
+          timestamp: event.timestamp,
+        });
+      } catch {
+        // Ignore malformed SSE frames.
+      }
+    };
+
     return () => {
       offState();
       offFrame();
       offSubError();
+      eventSource.close();
       channelHandles.clear();
       client.disconnect();
       clientRef.current = null;
     };
-  }, [appKey, isActive, appendLog]);
+  }, [appId, appKey, isActive, appendLog]);
 
   const subscribeChannel = useCallback((channelName: string) => {
     const client = clientRef.current;

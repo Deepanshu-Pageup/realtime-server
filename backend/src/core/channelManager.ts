@@ -17,6 +17,16 @@ export interface ChannelStats {
   connections: number;
 }
 
+export interface AppActivityEvent {
+  direction: "sent" | "received" | "system";
+  type: string;
+  channel?: string;
+  payload: unknown;
+  timestamp: string;
+}
+
+export type AppActivityListener = (event: AppActivityEvent) => void;
+
 export interface ChannelManagerContract {
   registerSocket(appKey: string, socket: ManagedWebSocket): void;
   subscribe(appKey: string, channel: string, socket: ManagedWebSocket): void;
@@ -36,6 +46,7 @@ export interface ChannelManagerContract {
   removeSocket(socket: ManagedWebSocket): void;
   disconnectApp(appKey: string, code?: number, reason?: string): number;
   getStats(appKey: string): ChannelStats;
+  onAppActivity(appKey: string, listener: AppActivityListener): () => void;
 }
 
 /**
@@ -47,6 +58,53 @@ export class ChannelManager implements ChannelManagerContract {
   private readonly socketChannels = new Map<ManagedWebSocket, Set<string>>();
   private readonly appSockets = new Map<string, Set<ManagedWebSocket>>();
   private readonly socketAppKey = new Map<ManagedWebSocket, string>();
+  private readonly activityListeners = new Map<
+    string,
+    Set<AppActivityListener>
+  >();
+
+  onAppActivity(appKey: string, listener: AppActivityListener): () => void {
+    let listeners = this.activityListeners.get(appKey);
+    if (!listeners) {
+      listeners = new Set<AppActivityListener>();
+      this.activityListeners.set(appKey, listeners);
+    }
+    listeners.add(listener);
+
+    return () => {
+      const current = this.activityListeners.get(appKey);
+      if (!current) {
+        return;
+      }
+      current.delete(listener);
+      if (current.size === 0) {
+        this.activityListeners.delete(appKey);
+      }
+    };
+  }
+
+  private emitActivity(
+    appKey: string,
+    event: Omit<AppActivityEvent, "timestamp">,
+  ): void {
+    const listeners = this.activityListeners.get(appKey);
+    if (!listeners || listeners.size === 0) {
+      return;
+    }
+
+    const fullEvent: AppActivityEvent = {
+      ...event,
+      timestamp: new Date().toISOString(),
+    };
+
+    for (const listener of listeners) {
+      try {
+        listener(fullEvent);
+      } catch {
+        // Never let a monitor listener disrupt realtime delivery.
+      }
+    }
+  }
 
   private buildKey(appKey: string, channel: string): string {
     return `${appKey}:${channel}`;
@@ -58,8 +116,17 @@ export class ChannelManager implements ChannelManagerContract {
       sockets = new Set<ManagedWebSocket>();
       this.appSockets.set(appKey, sockets);
     }
+    const isNew = !sockets.has(socket);
     sockets.add(socket);
     this.socketAppKey.set(socket, appKey);
+
+    if (isNew) {
+      this.emitActivity(appKey, {
+        direction: "system",
+        type: "client:connected",
+        payload: { socketId: socket.socketId },
+      });
+    }
   }
 
   subscribe(appKey: string, channel: string, socket: ManagedWebSocket): void {
@@ -79,6 +146,13 @@ export class ChannelManager implements ChannelManagerContract {
       this.socketChannels.set(socket, keys);
     }
     keys.add(key);
+
+    this.emitActivity(appKey, {
+      direction: "received",
+      type: "client:subscribe",
+      channel,
+      payload: { socketId: socket.socketId, channel },
+    });
   }
 
   unsubscribe(
@@ -103,6 +177,13 @@ export class ChannelManager implements ChannelManagerContract {
         this.socketChannels.delete(socket);
       }
     }
+
+    this.emitActivity(appKey, {
+      direction: "received",
+      type: "client:unsubscribe",
+      channel,
+      payload: { socketId: socket.socketId, channel },
+    });
   }
 
   broadcast<T = unknown>(
@@ -115,16 +196,23 @@ export class ChannelManager implements ChannelManagerContract {
     const key = this.buildKey(appKey, channel);
     const subscribers = this.channels.get(key);
 
-    if (!subscribers || subscribers.size === 0) {
-      return 0;
-    }
-
     const frame: EventFrame<T> = {
       type: "event",
       channel,
       event,
       data,
     };
+
+    if (!subscribers || subscribers.size === 0) {
+      this.emitActivity(appKey, {
+        direction: "sent",
+        type: `event:${event}`,
+        channel,
+        payload: { ...frame, delivered: 0 },
+      });
+      return 0;
+    }
+
     const payload = JSON.stringify(frame);
 
     let delivered = 0;
@@ -150,6 +238,13 @@ export class ChannelManager implements ChannelManagerContract {
         console.error(`[WS Send Error] socket=${socket.socketId}`, err);
       }
     }
+
+    this.emitActivity(appKey, {
+      direction: "sent",
+      type: `event:${event}`,
+      channel,
+      payload: { ...frame, delivered },
+    });
 
     return delivered;
   }
