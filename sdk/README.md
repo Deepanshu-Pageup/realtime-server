@@ -103,30 +103,81 @@ The response includes `delivered`, the number of connections the event was sent 
 
 ## Private channels
 
-Anyone with your app key can join a public channel. For anything meant for specific users, use a channel name that starts with `private-` and set `authEndpoint`:
+You don't create a channel anywhere. It exists as soon as someone subscribes to its name. To make it private, start the name with `private-`, for example `private-user-42`. The only thing you add is one endpoint in your backend that decides who may join.
 
-```ts
-const client = new RealtimeClient("wss://your-server/ws", "pk_your_app_key", {
-  authEndpoint: "/api/realtime/auth",
-});
+**1. Give your backend the app secret** (`.env`, or `.env.local` in Next.js). Never put it in frontend code.
 
-client.onSubscriptionError((channel, error) => console.error(channel, error));
-client.subscribe("private-user-42").bind("order-updated", console.log);
+```bash
+REALTIME_APP_SECRET="sk_your_app_secret"
 ```
 
-The client sends `{ socketId, channel }` to that endpoint in a `POST` request. Your backend checks that the signed-in user may join the channel, then returns `{ auth }`:
+**2. Add the endpoint.** For Next.js, save this as `app/api/realtime/auth/route.ts`:
 
 ```ts
 import { createHmac } from "node:crypto";
 
-const auth = createHmac("sha256", process.env.REALTIME_APP_SECRET!)
-  .update(`${socketId}:${channel}`)
-  .digest("hex");
+// Return the signed-in user's id, or null. Replace this with your own login
+// check. Until then it acts as user "42" on your machine and nobody in production.
+async function getUserId(request: Request): Promise<string | null> {
+  return process.env.NODE_ENV === "production" ? null : "42";
+}
+
+export async function POST(request: Request) {
+  const { socketId, channel } = await request.json();
+  const userId = await getUserId(request);
+
+  // The rule for who may join: users get their own channel and no other.
+  if (!userId || channel !== `private-user-${userId}`) {
+    return Response.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const auth = createHmac("sha256", process.env.REALTIME_APP_SECRET!)
+    .update(`${socketId}:${channel}`)
+    .digest("hex");
+
+  return Response.json({ auth });
+}
 ```
 
-Always check the user before signing. An endpoint that signs every request makes your private channels public.
+**3. Subscribe in the browser.** If you already have a client, add `authEndpoint` to it.
 
-Cookies are sent only when the endpoint is on the same origin as your page. For another origin, pass a token in `authHeaders`.
+```ts
+import { RealtimeClient } from "@realtime-server/realtime-client";
+
+const client = new RealtimeClient("ws://localhost:3001/ws", "pk_your_app_key", {
+  authEndpoint: "/api/realtime/auth", // the endpoint from step 2
+});
+
+client.onSubscriptionError((channel, error) => {
+  console.error(channel, error);
+});
+
+client.subscribe("private-user-42").bind("order-updated", (order) => {
+  console.log("Only user 42 sees this:", order);
+});
+```
+
+**4. Send an event from your backend.** To try it from a terminal:
+
+```bash
+curl -X POST http://localhost:3001/api/v1/events \
+  -H "Content-Type: application/json" \
+  -H "x-app-key: pk_your_app_key" \
+  -H "x-app-secret: sk_your_app_secret" \
+  -d '{"channel":"private-user-42","event":"order-updated","data":{"orderId":7}}'
+```
+
+Before going live, replace `getUserId` with your real login check and use the signed-in user's id instead of `42`. Never sign a channel without checking who is asking.
+
+| Error in the browser console | Fix |
+| --- | --- |
+| `authEndpoint is required` | Add `authEndpoint` to the client. |
+| `Channel auth failed with HTTP 404` | `authEndpoint` doesn't match your endpoint's URL. |
+| `Channel auth failed with HTTP 403` | User 42 can only join `private-user-42`. |
+| `Channel auth failed with HTTP 500` | Usually `REALTIME_APP_SECRET` is missing. |
+| `Unauthorized` | The secret belongs to a different project than the app key. |
+
+If your backend is on a different origin from your page, use its full URL in `authEndpoint`, allow your page's origin with CORS, and pass your login token in `authHeaders`, because cookies are not sent there.
 
 ## Connection state
 

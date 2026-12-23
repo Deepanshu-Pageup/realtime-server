@@ -311,21 +311,19 @@ export const PUBLISH_RESPONSE_SAMPLE = `{
 }`;
 
 export const NEXT_AUTH_SAMPLE = `import { createHmac } from "node:crypto";
-import { getCurrentUser } from "@/lib/auth"; // your own login check
+
+// Return the signed-in user's id, or null. Replace this with your own login
+// check. Until then it acts as user "42" on your machine and nobody in production.
+async function getUserId(request: Request): Promise<string | null> {
+  return process.env.NODE_ENV === "production" ? null : "42";
+}
 
 export async function POST(request: Request) {
-  const user = await getCurrentUser(request);
-  if (!user) {
-    return Response.json({ error: "Not signed in" }, { status: 401 });
-  }
+  const { socketId, channel } = await request.json();
+  const userId = await getUserId(request);
 
-  const { socketId, channel } = (await request.json()) as {
-    socketId?: unknown;
-    channel?: unknown;
-  };
-
-  // Decide who may join which channel. Here: only your own channel.
-  if (typeof socketId !== "string" || channel !== \`private-user-\${user.id}\`) {
+  // The rule for who may join: users get their own channel and no other.
+  if (!userId || channel !== \`private-user-\${userId}\`) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -337,34 +335,32 @@ export async function POST(request: Request) {
 }`;
 
 export const EXPRESS_AUTH_SAMPLE = `import { createHmac } from "node:crypto";
-import express from "express";
-import { requireUser } from "./auth.js"; // your own login middleware
+import express, { type Request } from "express";
 
-export const realtimeRouter = express.Router();
+export const realtimeRouter = express.Router(); // add with app.use(realtimeRouter)
 
-realtimeRouter.post(
-  "/api/realtime/auth",
-  requireUser,
-  express.json(),
-  (req, res) => {
-    const { socketId, channel } = req.body ?? {};
+// Return the signed-in user's id, or null. Replace this with your own login
+// check. Until then it acts as user "42", except when NODE_ENV is "production".
+function getUserId(request: Request): string | null {
+  return process.env.NODE_ENV === "production" ? null : "42";
+}
 
-    // Decide who may join which channel. Here: only your own channel.
-    if (
-      typeof socketId !== "string" ||
-      channel !== \`private-user-\${res.locals.user.id}\`
-    ) {
-      res.status(403).json({ error: "Forbidden" });
-      return;
-    }
+realtimeRouter.post("/api/realtime/auth", express.json(), (req, res) => {
+  const { socketId, channel } = req.body;
+  const userId = getUserId(req);
 
-    const auth = createHmac("sha256", process.env.REALTIME_APP_SECRET!)
-      .update(\`\${socketId}:\${channel}\`)
-      .digest("hex");
+  // The rule for who may join: users get their own channel and no other.
+  if (!userId || channel !== \`private-user-\${userId}\`) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
 
-    res.json({ auth });
-  },
-);`;
+  const auth = createHmac("sha256", process.env.REALTIME_APP_SECRET!)
+    .update(\`\${socketId}:\${channel}\`)
+    .digest("hex");
+
+  res.json({ auth });
+});`;
 
 export const AUTH_SAMPLES: CodeSample[] = [
   {
@@ -381,23 +377,29 @@ export const AUTH_SAMPLES: CodeSample[] = [
   },
 ];
 
-export const PRIVATE_SUBSCRIBE_SAMPLE = `import { RealtimeClient } from "${PACKAGE_NAME}";
+export function privateSubscribeSample({ wsUrl }: DocsUrls): string {
+  return `import { RealtimeClient } from "${PACKAGE_NAME}";
 
-export function listenForOrders(url: string, appKey: string, userId: string) {
-  const client = new RealtimeClient(url, appKey, {
-    authEndpoint: "/api/realtime/auth",
-  });
+const client = new RealtimeClient("${wsUrl}", "pk_your_app_key", {
+  authEndpoint: "/api/realtime/auth", // the endpoint from step 2
+});
 
-  client.onSubscriptionError((channel, error) => {
-    console.error(\`Could not join \${channel}: \${error}\`);
-  });
+client.onSubscriptionError((channel, error) => {
+  console.error(channel, error);
+});
 
-  client
-    .subscribe(\`private-user-\${userId}\`)
-    .bind("order-updated", (order) => console.log(order));
+client.subscribe("private-user-42").bind("order-updated", (order) => {
+  console.log("Only user 42 sees this:", order);
+});`;
+}
 
-  return () => client.disconnect();
-}`;
+export function privatePublishSample({ apiUrl }: DocsUrls): string {
+  return `curl -X POST ${apiUrl}/events \\
+  -H "Content-Type: application/json" \\
+  -H "x-app-key: pk_your_app_key" \\
+  -H "x-app-secret: sk_your_app_secret" \\
+  -d '{"channel":"private-user-42","event":"order-updated","data":{"orderId":7}}'`;
+}
 
 export const CONNECTION_SAMPLE = `import type { RealtimeClient } from "${PACKAGE_NAME}";
 

@@ -12,12 +12,13 @@ import {
   MIGRATION_SAMPLE,
   NGINX_SAMPLE,
   PACKAGE_NAME,
-  PRIVATE_SUBSCRIBE_SAMPLE,
   PUBLISH_RESPONSE_SAMPLE,
   REACT_USAGE_SAMPLE,
   SERVER_FRAMES_SAMPLE,
   backendEnvSample,
   envSamples,
+  privatePublishSample,
+  privateSubscribeSample,
   publishSamples,
   quickStartSample,
 } from "../content/docs.samples";
@@ -215,36 +216,71 @@ export function DocsContent() {
 
           <DocsSection id="private-channels" title="Private channels">
             <DocsText>
-              Anyone with your app key can join a public channel. Use a name that
-              starts with <C>private-</C> for anything meant for specific users. Your
-              backend then approves each subscription:
+              You don&apos;t create a channel anywhere, not in the dashboard and
+              not with an API call. A channel exists as soon as someone
+              subscribes to its name. To make it private, start the name with{" "}
+              <C>private-</C>, for example <C>private-user-42</C>.
             </DocsText>
-            <DocsList ordered>
-              <li>
-                The client sends <C>{`{ socketId, channel }`}</C> to your{" "}
-                <C>authEndpoint</C>.
-              </li>
-              <li>Your backend checks that the signed-in user may join.</li>
-              <li>
-                It returns <C>{`{ auth }`}</C>: a hex HMAC-SHA256 of{" "}
-                <C>socketId:channel</C>, signed with your app secret.
-              </li>
-              <li>The realtime server checks the signature before subscribing.</li>
-            </DocsList>
-            <DocsHeading>Backend endpoint</DocsHeading>
-            <CodeTabs label="Backend framework" samples={AUTH_SAMPLES} />
-            <DocsNote title="Always check the user">
-              An endpoint that signs every request makes your private channels
-              public. Check both who the user is and which channel they asked for.
-            </DocsNote>
-            <DocsHeading>Subscribe from the browser</DocsHeading>
-            <CodeBlock code={PRIVATE_SUBSCRIBE_SAMPLE} />
+            <DocsTable
+              columns={["Channel name", "Who can listen", "What you need"]}
+              rows={[
+                [<C key="c">chat-room-1</C>, "Anyone with your app key", "Nothing extra"],
+                [<C key="c">private-user-42</C>, "Only people your backend approves", "One endpoint in your backend"],
+              ]}
+            />
             <DocsText>
-              The client requests a new signature every time it reconnects. Cookies
-              are sent only when the endpoint is on the same origin as your page. For
-              another origin, pass a token in <C>authHeaders</C>. Those headers are
-              fixed when the client is created, so create a new client when the token
-              changes.
+              That endpoint is the only thing you have to add. When the browser
+              subscribes, the client asks it &quot;may this user join?&quot;. If
+              the answer is yes, your backend signs the request with your app
+              secret, and the realtime server lets the user in. The client makes
+              the request for you.
+            </DocsText>
+
+            <DocsHeading>Step 1. Give your backend the app secret</DocsHeading>
+            <CodeBlock filename=".env (.env.local in Next.js)" code={backendEnvSample(env)} />
+
+            <DocsHeading>Step 2. Add the endpoint to your backend</DocsHeading>
+            <DocsText>Copy this file as it is. It runs on your machine without any login code.</DocsText>
+            <CodeTabs label="Backend framework" samples={AUTH_SAMPLES} />
+
+            <DocsHeading>Step 3. Subscribe in the browser</DocsHeading>
+            <CodeBlock code={privateSubscribeSample(env)} />
+            <DocsText>
+              If your app already has a client, don&apos;t create a second one:
+              add <C>authEndpoint</C> to it. Public channels keep working.
+            </DocsText>
+
+            <DocsHeading>Step 4. Send an event to the channel</DocsHeading>
+            <CodeBlock code={privatePublishSample(env)} />
+            <DocsText>
+              The browser console shows the order. In your app, send this request
+              from your backend whenever the order changes.
+            </DocsText>
+
+            <DocsNote title="Before going live">
+              Replace <C>getUserId</C> with your real login check, and use the
+              signed-in user&apos;s id instead of <C>42</C> in the browser. Never
+              sign a channel without checking who is asking, or anyone can join
+              it.
+            </DocsNote>
+
+            <DocsHeading>If it doesn&apos;t work</DocsHeading>
+            <DocsTable
+              columns={["Error in the console", "Fix"]}
+              rows={[
+                ["authEndpoint is required", "Add authEndpoint to the client (step 3)."],
+                ["Channel auth failed with HTTP 404", "The URL in authEndpoint doesn't match your endpoint. Check the file location (step 2)."],
+                ["Channel auth failed with HTTP 403", "Your endpoint refused. The channel must match the user: user 42 can only join private-user-42."],
+                ["Channel auth failed with HTTP 500", "Usually REALTIME_APP_SECRET is missing. Add it and restart your backend."],
+                ["Unauthorized", "The secret belongs to a different project than the app key."],
+              ]}
+            />
+            <DocsText>
+              If your backend is on a different origin from your page, use its
+              full URL in <C>authEndpoint</C>, allow your page&apos;s origin with
+              CORS, and pass your login token in <C>authHeaders</C>, because
+              cookies are not sent there. The headers are fixed when the client
+              is created, so create a new client when the token changes.
             </DocsText>
           </DocsSection>
 
